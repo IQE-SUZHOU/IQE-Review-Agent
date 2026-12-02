@@ -1,0 +1,13 @@
+- insert:
+    - id: mq-transport
+      name: '@lai/orchestrator-interpreter/transport'
+      config:
+        settings: {}
+    - id: agent-presets
+      name: '@lai/orchestrator-interpreter/presets'
+      config:
+        settings: {}
+    - id: orchestrator-interpreter
+      name: '@lai/orchestrator-interpreter'
+      config:
+        settings: {}

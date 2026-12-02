@@ -1,0 +1,32 @@
+{
+  "name": "iqe-reviewer-agent",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "workspaces": [
+    "app/*",
+    "plugins/*"
+  ],
+  "engines": {
+    "node": ">=24.9.0"
+  },
+  "scripts": {
+    "build": "npm run build -w @lai/orchestrator-interpreter && npm run build -w @lai/reviewer-web",
+    "typecheck": "npm run build && npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:integration": "tsx --test tests/integration/*.test.ts",
+    "check": "npm run typecheck && npm test && npm run build",
+    "start": "npm run build && node scripts/start.mjs",
+    "config:dump": "npm run build && node scripts/start.mjs --dump-config"
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh": "0.2.2-rc.1",
+    "@lai/orchestrator-interpreter": "file:plugins/orchestrator-interpreter"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.0",
+    "typescript": "6.0.3",
+    "@types/node": "^24.0.0"
+  }
+}

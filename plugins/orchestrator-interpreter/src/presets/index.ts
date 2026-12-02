@@ -1,0 +1,86 @@
+import {randomUUID} from 'node:crypto'
+import {SessionId} from '@deepseek-ai/dsh-session'
+import type {} from '@deepseek-ai/dsh-agent'
+import type {} from '@deepseek-ai/dsh-api-session-controller'
+import type {} from '@deepseek-ai/dsh-tools'
+import type {} from '@deepseek-ai/dsh-settings'
+import {Context,Service,type Volatile} from '@deepseek-ai/cordis'
+import z from '@deepseek-ai/schemastery'
+import {z as schema} from 'zod'
+import type {} from '@deepseek-ai/dsh-agent-preset-registry'
+import {settingsApi,readApi,Diagnostics,errorDetails} from '../shared/index.js'
+import {groupTools,type CatalogTool} from './tool-groups.js'
+export interface Preset{id:string;name:string;description:string;provider:string;model:string;reasoningEffort:string;prompt:string;tools:string[]}
+export interface PresetSettings{presets:Preset[]}
+const presetConfig=z.object({id:z.string(),name:z.string().default(''),description:z.string().default(''),provider:z.string().default(''),model:z.string().default(''),reasoningEffort:z.string().default(''),prompt:z.string().default(''),tools:z.array(z.string()).default([])})
+export const SettingsSchema=z.object({presets:z.array(presetConfig).default([])})
+export const presetSchema=schema.object({presets:schema.array(schema.object({id:schema.string().regex(/^[a-zA-Z0-9_-]+$/),name:schema.string().max(200),description:schema.string().max(2000),provider:schema.string(),model:schema.string(),reasoningEffort:schema.string(),prompt:schema.string().max(64000),tools:schema.array(schema.string().min(1)).max(100)})).max(50)}).refine(v=>new Set(v.presets.map(p=>p.id)).size===v.presets.length,'Duplicate preset id').refine(v=>v.presets.every(p=>!!p.provider===!!p.model),'Provider and model must both be set or both blank')
+declare module '@deepseek-ai/cordis'{interface Context{presetCatalog:PresetCatalog}}
+export default class PresetCatalog extends Service{
+ static inject=['agentPresets','settings']
+ static Config=z.object({settings:SettingsSchema.volatile()})
+ private disposers=new Map<string,{json:string;dispose:()=>Promise<void>}>()
+ private pending=Promise.resolve()
+ readonly diagnostics=new Diagnostics()
+ statuses:Record<string,string>={}
+ private closed=false
+ constructor(ctx:Context,private config:{settings:Volatile<PresetSettings>}){
+  super(ctx,'presetCatalog')
+  ctx.inject(['sessionController'],child=>readApi(child,'/presets-api/models',()=>child.sessionController.modelCatalog()))
+  ctx.inject(['tools','agents'],child=>readApi(child,'/presets-api/tools',()=>this.toolCatalog(child)))
+  settingsApi(ctx,{namespace:'agent-presets',path:'/presets-api/settings',schema:presetSchema,settings:config.settings,apply:()=>this.applySettings(),status:()=>this.statuses,debug:()=>({status:this.statuses,events:this.diagnostics.snapshot()})})
+  ctx.on('settings/document-updated',()=>{void this.applySettings().catch(()=>{})})
+  ctx.effect(()=>async()=>{this.closed=true;await this.pending;for(const value of this.disposers.values())await value.dispose();this.disposers.clear()})
+  void this.applySettings().catch(()=>{})
+ }
+ private catalogPending?:Promise<{tools:CatalogTool[];groups:ReturnType<typeof groupTools>}>
+ private async toolCatalog(ctx:Context){
+  if(this.catalogPending)return this.catalogPending
+  this.catalogPending=(async()=>{
+   const all=new Map<string,CatalogTool>()
+   const collect=(scope?:object)=>{for(const tool of ctx.tools.definitions(scope))all.set(tool.name,{name:tool.name,description:tool.description??'',...('group' in tool&&typeof tool.group==='string'?{group:tool.group}:{})})}
+   collect();for(const agent of ctx.agents.list())collect(agent)
+   // Most DSH tools are agent-scoped: inspect an idle temporary scope, never execute a tool or call a model.
+   const roster=await ctx.agentPresets.list()
+   const preset=roster.find(p=>p.id==='standard'&&!p.broken)??roster.find(p=>!p.broken)
+   if(preset){
+    const handle=await ctx.agents.create({sessionId:SessionId('tool-catalog-'+randomUUID()),meta:{cwd:process.cwd(),origin:'subagent'},setup:async agentCtx=>{await ctx.agentPresets.mount(agentCtx,preset.id)}})
+    try{collect(handle.agent)}finally{await handle.dispose()}
+   }
+   const tools=[...all.values()].sort((a,b)=>a.name.localeCompare(b.name));return {tools,groups:groupTools(tools)}
+  })()
+  try{return await this.catalogPending}finally{this.catalogPending=undefined}
+ }
+ private applySettings(){
+  this.pending=this.pending.catch(()=>{}).then(async()=>{
+   if(this.closed)return
+   const settings=presetSchema.parse(this.config.settings.get())
+   const presets=settings.presets
+   const ids=new Set(presets.map(p=>p.id))
+   for(const [id,value] of this.disposers)if(!ids.has(id)){await value.dispose();this.disposers.delete(id);delete this.statuses[id]}
+   for(const p of presets){
+    const json=JSON.stringify(p);const old=this.disposers.get(p.id)
+    if(old?.json===json)continue
+    if(old){await old.dispose();this.disposers.delete(p.id)}
+    try{
+     const plugins:any[]=[{id:'persona',name:'@deepseek-ai/dsh-persona',config:{prefix:p.prompt,complete:false,includeRuntimeContext:false}}]
+     const dispose=await this.ctx.agentPresets.register({id:p.id,name:p.name||p.id,description:p.description,plugins})
+     this.disposers.set(p.id,{json,dispose});this.statuses[p.id]='Ready'
+    }catch(error){this.statuses[p.id]='Registration failed';this.diagnostics.add('preset_error',{id:p.id,error:errorDetails(error)});throw error}
+   }
+   const roster=await this.ctx.agentPresets.list()
+   if(!roster.some(p=>p.id===this.ctx.agentPresets.defaultId&&!p.broken)){
+    const fallback=presets.find(p=>this.statuses[p.id]==='Ready')?.id??roster.find(p=>!p.broken)?.id
+    const section=this.ctx.settings.describe().find(s=>s.ns==='agent-preset-registry'||s.ns.endsWith(':agent-preset-registry'))
+    if(fallback&&section)await this.ctx.settings.mutate(section.ns,[{op:'set',path:['selectedDefault'],value:fallback}],section.revision)
+   }
+  });return this.pending
+ }
+ async resolve(id:string):Promise<Preset>{
+  await this.pending
+  const presets=this.config.settings.get().presets
+  const p=presets.find(p=>p.id===id)
+  if(!p||!this.disposers.has(id))throw new Error('Preset not available: '+id)
+  return {...structuredClone(p),tools:[...p.tools]}
+ }
+}

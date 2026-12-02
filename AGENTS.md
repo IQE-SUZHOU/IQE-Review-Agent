@@ -1,0 +1,60 @@
+# Project instructions
+
+## Language
+
+- All repository content must be in English: UI labels, errors, logs, comments, documentation, examples, test fixtures, commit messages, and release notes.
+- Conversation with the user may use their preferred language. Preserve user-provided runtime messages as received.
+- Before committing, scan tracked text for CJK characters with `git grep -n -I -P '[\x{3400}-\x{9fff}]'`. No matches is the expected result.
+
+## Architecture
+
+- Ship one plugin: `@lai/orchestrator-interpreter` in `plugins/orchestrator-interpreter`.
+- Keep MQ communication in `src/transport`, Agent Presets in `src/presets`, and shared settings/authentication/diagnostics in `src/shared`. Message processing owns fixed role bindings, execution, result validation, and persistence.
+- These are internal modules, not separate workspace packages or independently installed plugins. Do not restore the retired Reviewer package.
+- Keep the unified configuration page in `app/reviewer-web/client.js`: MQ Transport, Agent Presets, Agent Roles, Debug, and About. About is last. Debug is a tab; tool selection uses a dialog with grouped, wrapping tool grids.
+- Each subscription maps to one fixed preset. Pass complete JSON input through; do not introduce message matchers, regex routing, mode-based dispatch, or field mapping without an explicit request.
+- Generate random preset IDs on creation and do not expose ID editing. Display names are editable. Do not introduce compatibility aliases unless requested.
+- Keep defaults valid when presets are removed. Use DSH public APIs and lifecycle hooks; do not edit installed framework code.
+
+## Development
+
+- Use Node.js >=24.9 and the pinned DSH version. Use TypeScript with the existing NodeNext configuration and preserve repository style.
+- Read the relevant code before changing it. Keep changes scoped to the request and avoid speculative abstractions or fallback layers.
+- Preserve local profiles, sessions, queues, credentials, and task results. Store runtime data under ignored `.runtime/`.
+- Never commit credentials, launch tokens, `.env`, runtime databases, generated `lib/`, or `node_modules/`.
+- Broker topology belongs to the orchestrator or broker administrator. Do not alter business queues or bindings during development checks.
+- Confirm result publishing before acknowledging input. Preserve mandatory returns, NACK behavior, durable results, and idempotency semantics.
+- Keep settings authenticated, versioned, and protected against stale writes. Preserve blank secret inputs when updating settings.
+- Prefer public extension points over patching or replacing framework service methods.
+
+## Documentation
+
+- Update the root README and relevant plugin documentation when behavior, setup, configuration, package structure, or APIs change.
+- Keep instructions consistent with the current implementation; remove obsolete names and setup steps.
+- Record user-visible changes and migrations in `CHANGELOG.md`. Use actual versions and dates, and do not invent historical releases.
+- About must read the actual package version, not a separately hardcoded version.
+
+## Validation
+
+- Match verification to the change. Run build/type checks for code changes and targeted tests for behavior changes; do not repeatedly run unchanged checks.
+- `npm run typecheck` builds and checks types. `npm test` runs unit tests. `npm run test:integration` includes migration tests; real broker tests require explicit fixture environment variables.
+- Real MQ checks must use isolated test queues. Do not consume business messages merely to test a change.
+- For documentation-only changes, inspect the diff, links, and language; avoid unnecessary test runs.
+- Respect an explicit request to skip tests and report what was skipped. Never claim an unperformed check passed.
+
+## Git history
+
+- Inspect status, current branch, and remotes before committing or pushing. Preserve unrelated work.
+- Follow Conventional Commits for every commit, including the initial commit: `<type>[optional scope][!]: <description>`. Use English and an imperative description. Allowed types: `feat`, `fix`, `refactor`, `docs`, `test`, `build`, `ci`, `perf`, `style`, `chore`, and `revert`.
+- Use `!` and a `BREAKING CHANGE:` footer for breaking public contracts. Keep commits focused on the final change, and avoid generic messages such as `Initial commit` or `Update code`.
+- Review staged content and run `git diff --cached --check` before committing.
+- Keep published history append-only by default. Do not amend published commits, reset remote branches, squash history, or force push unless explicitly instructed.
+- When history replacement is explicitly requested, verify the target and use an explicit lease against the fetched remote commit.
+- Push only within the user's authorized scope. Confirm push completion and report the commit and branch accurately.
+
+## Versioning
+
+- Use Semantic Versioning. Patch: compatible fixes; minor: new features; major: breaking public contracts. Before 1.0, breaking package/configuration changes increment the minor version.
+- Keep the root application, plugin, and Web workspace versions synchronized. Update `package-lock.json` in the same change.
+- For a release, run `npm version <version> --workspaces --include-workspace-root --no-git-tag-version`, update `CHANGELOG.md`, and confirm About uses the resulting package version.
+- Do not create release tags or publish packages unless requested. Avoid separate version bumps for each small edit within one unreleased change.

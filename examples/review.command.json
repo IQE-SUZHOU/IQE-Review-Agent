@@ -1,0 +1,35 @@
+{
+  "schema": "v1",
+  "msg_id": "01JBQ9E7F9H1K3M5P7R9T2V4W6",
+  "msg_type": "command",
+  "produced_by": "orchestrator",
+  "produced_at": "2026-12-01T03:09:44.447Z",
+  "timestamp": "2026-12-01T03:09:44.447Z",
+  "from": "q.agent.review",
+  "to": "q.orch.results",
+  "correlation_id": "case-example",
+  "run_id": "run-example",
+  "case_id": "case-example",
+  "stage": "review",
+  "step_id": "v1",
+  "attempt": 1,
+  "idempotency_key": "case-example:v1:1",
+  "ttl_ms": 600000,
+  "payload": {
+    "mode": "run",
+    "input": {
+      "case_id": "case-example",
+      "source": "ci",
+      "job": "nightly",
+      "signal": "error",
+      "rca": "driver",
+      "loop_seq": 1,
+      "evidence_count": 4,
+      "key_frames": [
+        {
+          "summary": "fixture evidence"
+        }
+      ]
+    }
+  }
+}
