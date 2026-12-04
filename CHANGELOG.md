@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0 - 2026-12-02
+
+- Add configurable direct reply queues per role using the default exchange.
+- Keep exchange-based replies available under Advanced when no reply queue is set.
+
 ## 0.3.0 - 2026-12-02
 
 Initial repository snapshot of the unified LAI Message Processor.

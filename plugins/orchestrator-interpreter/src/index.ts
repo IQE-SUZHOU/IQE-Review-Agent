@@ -11,7 +11,7 @@ const RouteSettings=z.object({
  id:z.string(),enabled:z.boolean().default(true),subscription:z.string(),queue:z.string().default(''),concurrency:z.number().default(2),
  useOwnCredentials:z.boolean().default(false),username:z.string().role('secret').default(''),password:z.string().role('secret').default(''),
  preset:z.string(),adapter:z.string().default('orchestrator_v1'),
- resultExchange:z.string(),resultRoutingKey:z.string(),
+ resultQueue:z.string().default(''),resultExchange:z.string().default(''),resultRoutingKey:z.string().default(''),
 })
 export const SettingsSchema=z.object({enabled:z.boolean().default(false),debugMode:z.boolean().default(false),timeoutMs:z.number().default(600000),workspaceRoot:z.string().default('.runtime/processor/workspaces'),stateDirectory:z.string().default('.runtime/processor/state'),routes:z.array(RouteSettings).default([])})
 export default class OrchestratorInterpreter extends Service{

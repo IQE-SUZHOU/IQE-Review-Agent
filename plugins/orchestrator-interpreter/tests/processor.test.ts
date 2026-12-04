@@ -36,3 +36,10 @@ test('preset failures become validated retryable reviewer results',async()=>{
  const s=setup(async()=>{throw Error('fixture failed')})
  try{const result=await s.processor.handle(delivery(command()));assert.equal((result.body as any).payload.status,'retryable')}finally{s.close()}
 })
+
+test('reply queue publishes through the default exchange and overrides exchange routing',async()=>{
+ const dir=mkdtempSync(join(tmpdir(),'direct-reply-'))
+ const settings=processorSchema.parse({enabled:true,debugMode:true,timeoutMs:5000,workspaceRoot:dir,stateDirectory:dir,routes:[{...route,resultQueue:'custom.reply.queue'}]})
+ const processor=new Processor(settings,async()=>({verdict:'approve',reason_code:'ok',requested_info:[],checks:[]}))
+ try{const output=await processor.handle(delivery(command()));assert.equal(output.exchange,'');assert.equal(output.routingKey,'custom.reply.queue')}finally{processor.close();rmSync(dir,{recursive:true,force:true})}
+})

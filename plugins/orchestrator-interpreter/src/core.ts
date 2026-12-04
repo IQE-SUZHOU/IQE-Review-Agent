@@ -8,8 +8,8 @@ export const routeSchema=z.object({
  id:z.string().regex(/^[a-zA-Z0-9_-]+$/),enabled:z.boolean(),subscription:z.string().min(1),
  queue:z.string().default(''),concurrency:z.number().int().min(1).max(32).default(2),
  useOwnCredentials:z.boolean().default(false),username:z.string().default(''),password:z.string().default(''),
- preset:z.string().min(1),adapter:z.enum(['orchestrator_v1','raw_json']),resultExchange:z.string().min(1),resultRoutingKey:z.string().min(1),
-})
+ preset:z.string().min(1),adapter:z.enum(['orchestrator_v1','raw_json']),resultQueue:z.string().default(''),resultExchange:z.string().default(''),resultRoutingKey:z.string().default(''),
+}).refine(r=>!!r.resultQueue.trim()||!!(r.resultExchange&&r.resultRoutingKey),'Specify a reply queue or an exchange and routing key')
 export const processorSchema=z.object({enabled:z.boolean(),debugMode:z.boolean(),timeoutMs:z.number().int().min(1000).max(3600000),workspaceRoot:z.string().min(1),stateDirectory:z.string().min(1),routes:z.array(routeSchema).max(100)})
  .refine(v=>new Set(v.routes.map(r=>r.id)).size===v.routes.length,'Duplicate role id')
  .refine(v=>new Set(v.routes.filter(r=>r.enabled).map(r=>r.subscription)).size===v.routes.filter(r=>r.enabled).length,'Each subscription must bind exactly one Agent Preset')
@@ -77,7 +77,7 @@ export class Processor{
    }finally{clearTimeout(timer)}
    delivery.signal.throwIfAborted()
    if(command)validateResult(response)
-   const outgoing:Outbound={exchange:route.resultExchange,routingKey:route.resultRoutingKey,body:response,messageId:(response as any)?.msg_id??randomUUID(),correlationId:command?.correlation_id??delivery.properties.correlationId,headers:command?{idempotency_key:command.idempotency_key,case_id:command.case_id,attempt:command.attempt}:undefined}
+   const outgoing:Outbound={exchange:route.resultQueue?'':route.resultExchange,routingKey:route.resultQueue||route.resultRoutingKey,body:response,messageId:(response as any)?.msg_id??randomUUID(),correlationId:command?.correlation_id??delivery.properties.correlationId,headers:command?{idempotency_key:command.idempotency_key,case_id:command.case_id,attempt:command.attempt}:undefined}
    this.store.save(key,hash,sessionId,outgoing,input)
    this.diagnostics.add('result_ready',outgoing)
    return outgoing

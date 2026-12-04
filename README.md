@@ -75,3 +75,7 @@ One plugin, `@lai/orchestrator-interpreter`, provides all functionality on the *
 Complete JSON messages are passed directly to the fixed preset, without content matchers, regular expressions, or field mappings. Advanced options provide role-specific credentials, concurrency, and `orchestrator_v1` or `raw_json` reply formats. The launcher migrates legacy Reviewer settings with `scripts/migrate-profile.mjs` and saves a backup beside the profile.
 
 Run `npm run check` for builds, type checking, and unit tests. Run `npm run test:integration` to verify migration. The real MQ/DSH pipeline test is `tests/integration/modular-pipeline.test.ts`; enable it with `PIPELINE_TEST_MQ`, `PIPELINE_TEST_USER`, `PIPELINE_TEST_PASS`, and optionally `PIPELINE_TEST_VHOST`. It uses isolated test queues and leaves business queues unchanged.
+
+### Direct reply queues
+
+Set **Reply queue** on each Agent Role to publish directly to that queue using the default exchange (`""`). Queue names are configurable per role. If the field is blank, the exchange and routing key under Advanced are used. The broker account must have permission to publish through the default exchange to the destination queue. Publisher confirmation and mandatory delivery checks still apply before acknowledging the input.

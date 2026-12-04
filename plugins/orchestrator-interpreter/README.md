@@ -15,3 +15,7 @@ The `orchestrator_v1` reply format validates IQE review decisions and constructs
 Results are written to SQLite before the internal MQ transport module publishes them. Duplicate messages reuse saved results. Configuration and Debug endpoints use DSH local authentication. Versioned updates prevent configuration conflicts.
 
 Legacy settings are migrated at startup with a backup beside the original profile. Existing queue names and credentials are preserved.
+
+### Direct reply queues
+
+Set **Reply queue** on each Agent Role to publish directly to that queue using the default exchange (`""`). Queue names are configurable per role. If the field is blank, the exchange and routing key under Advanced are used. The broker account must have permission to publish through the default exchange to the destination queue. Publisher confirmation and mandatory delivery checks still apply before acknowledging the input.
