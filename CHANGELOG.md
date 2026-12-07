@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.2 - 2026-12-07
+
+- Move provider, model, reasoning effort, and model catalog refresh into one modal with a compact preset summary.
+- Keep model changes local to the dialog until Use selection; Cancel discards them.
+
 ## 0.5.1 - 2026-12-07
 
 - Show live MQ readiness beside each role name and move Add role / Add preset above their lists.

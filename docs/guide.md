@@ -10,7 +10,7 @@ The plugin consumes existing queues and never creates exchanges, queues, or bind
 
 ## Agent Presets
 
-Use **Add preset** above the preset list. Create a preset with an automatically generated, immutable ID and editable display name. Choose a model from the DSH model catalog, configure the prompt, and select allowed tools in the grouped dialog. Blank provider/model inherits the deployment default.
+Use **Add preset** above the preset list. Create a preset with an automatically generated, immutable ID and editable display name. Use **Configure model** to choose the provider, model, and reasoning effort in one dialog. Refresh the upstream model list there; Cancel leaves the preset draft unchanged, while Use selection updates it until Save and apply. Configure the prompt and select allowed tools in the grouped dialog. Blank provider/model inherits the deployment default.
 
 The preset receives the complete JSON input. Define an Output schema and instruct the model to submit the business object through `report_result`; the plugin creates the result envelope when `orchestrator_v1` is selected. The schema dialog includes a Review example. See [Output schemas and report submission](output-schema.md) for field rules, sample submissions, and failure behavior. Plain chat JSON is not accepted as a completed report. Model credentials and broker settings are not included in the task input.
 
