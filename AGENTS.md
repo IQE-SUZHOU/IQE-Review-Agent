@@ -12,7 +12,7 @@
 - Ship one plugin: `@lai/orchestrator-interpreter` in `plugins/orchestrator-interpreter`.
 - Keep MQ communication in `src/transport`, Agent Presets in `src/presets`, and shared settings/authentication/diagnostics in `src/shared`. Message processing owns fixed role bindings, execution, result validation, and persistence.
 - These are internal modules, not separate workspace packages or independently installed plugins. Do not restore the retired Reviewer package.
-- Keep the Arco Design application in `app/gateway-web`. Dashboard is `/`, guided setup is `/setup`, and DSH is mounted at `/dsh/`. Remove retired UI implementations instead of maintaining parallel pages.
+- Keep the Arco Design application in `app/gateway-web`. Dashboard is `/`, guided setup is `/setup`, and DSH is mounted at `/dsh/`. Keep the original DSH-native LAI Gateway configuration page in the plugin client, separate from the Arco Dashboard and wizard. Both interfaces use the same authenticated settings APIs. Keep the retired `app/reviewer-web` directory removed.
 - Build pages from shared layout, form, dialog, status, and selection components. Keep consistent dimensions and spacing. Tool selection uses grouped, wrapping grids; Debug is an inline page and About is last in navigation.
 - Show MQ readiness beside each role name, using actual transport subscription state rather than configuration readiness. Poll status without replacing unsaved form drafts. Keep Add role and Add preset controls above their lists.
 - Each subscription maps to one fixed preset. Pass complete JSON input through; do not introduce message matchers, regex routing, mode-based dispatch, or field mapping without an explicit request.

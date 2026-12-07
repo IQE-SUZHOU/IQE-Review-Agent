@@ -83,7 +83,7 @@ Internal modules are not separately installed plugins. The launcher backs up and
 
 ## Install as a plugin
 
-Build from the repository root, then run `npm pack` in `plugins/orchestrator-interpreter`. Add `@lai/orchestrator-interpreter` to the target profile's dependencies and `dsh.profile.bundles`, after the official base and Web bundles. The package provides backend services and authenticated APIs; the project launcher supplies the Dashboard and `/dsh/` proxy.
+Build from the repository root, then run `npm pack` in `plugins/orchestrator-interpreter`. Add `@lai/orchestrator-interpreter` to the target profile's dependencies and `dsh.profile.bundles`, after the official base and Web bundles. The package provides backend services, authenticated APIs, and the native DSH configuration page. The project launcher additionally supplies the separate Arco Dashboard and `/dsh/` proxy.
 
 Delivery is at least once. Consumers must deduplicate result message IDs. Use one process per state directory; distributed locking is not implemented.
 
@@ -103,3 +103,5 @@ Real MQ tests are opt-in and use isolated test queues and a local deterministic 
 - [Development and Git rules](AGENTS.md)
 - [Changelog](CHANGELOG.md)
 - [Reviewed interface contract](https://tcn281zp606c.feishu.cn/wiki/Saw6wTiDdijWBvkmupkcN2T8nMh)
+
+The DSH sidebar includes the original native **LAI Gateway** configuration page. It is separate from the Arco Dashboard and configuration wizard, and both interfaces share authenticated settings APIs. The native client is shipped in the plugin; `app/reviewer-web` remains removed.

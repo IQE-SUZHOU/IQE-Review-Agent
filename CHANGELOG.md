@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.1 - 2026-12-07
+
+- Restore the original DSH-native LAI Gateway configuration page and sidebar entry.
+- Keep the Arco Dashboard and wizard separate, with shared backend settings and no retired Reviewer Web directory.
+
 ## 0.6.0 - 2026-12-07
 
 - Add an Arco Design Dashboard and four-step configuration wizard using shared components.

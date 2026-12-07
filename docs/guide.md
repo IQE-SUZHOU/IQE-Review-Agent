@@ -6,6 +6,8 @@ The wizard guides you through the broker, Agent Preset, queues, and final review
 
 Use `--public-url https://gateway.example.com` to advertise a public origin. Keep the URL at the origin root; the launcher mounts DSH automatically. For built-in HTTPS, pass both `--tls-cert` and `--tls-key`. The DSH backend listens only on a private loopback port.
 
+The **LAI Gateway** entry in the DSH sidebar opens the original native tabbed configuration page. The Arco Dashboard and wizard are separate interfaces; settings saved in either use the same backend. Reload a section to pick up changes from the other interface; stale saves are rejected.
+
 ## MQ Transport
 
 Configure the shared broker host, port, vhost, username, password, and TLS. Enter the host without a protocol prefix. The default vhost is `ci`. TLS commonly uses port 5671 and system certificate verification.

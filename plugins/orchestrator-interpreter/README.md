@@ -7,7 +7,7 @@ Receive queue -> fixed preset -> report_result -> schema validation
   -> result envelope -> durable storage -> reply destination -> confirmed input ACK
 ```
 
-The project launcher serves an Arco Design Dashboard, configuration wizard, Agent Presets, Agent Roles, Settings, Debug, and About. Native DSH is available at `/dsh/`. The installable plugin provides the backend services and authenticated APIs; the frontend lives in `app/gateway-web`. Each role binds one receive queue to one preset and one reply destination. Model, prompt, optional tools, and Output schema are configured per preset. Agent selection never depends on message content, mode, regular expressions, or field mappings.
+The project launcher serves an Arco Design Dashboard, configuration wizard, Agent Presets, Agent Roles, Settings, Debug, and About. Native DSH is available at `/dsh/`. The installable plugin provides backend services, authenticated APIs, and its native DSH configuration page in `client/index.js`. The separate Arco frontend lives in `app/gateway-web`. Each role binds one receive queue to one preset and one reply destination. Model, prompt, optional tools, and Output schema are configured per preset. Agent selection never depends on message content, mode, regular expressions, or field mappings.
 
 ## Report submission
 
@@ -34,3 +34,5 @@ Settings and Debug endpoints use DSH local authentication. Configuration revisio
 - [Protocol](../../docs/protocol.md)
 - [Delivery guarantees](../../docs/architecture.md)
 - [Testing](../../docs/testing.md)
+
+The DSH sidebar includes the original native **LAI Gateway** configuration page. It is separate from the Arco Dashboard and configuration wizard, and both interfaces share authenticated settings APIs. The native client is shipped in the plugin; `app/reviewer-web` remains removed.

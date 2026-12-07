@@ -15,7 +15,7 @@ Input RabbitMQ broker
 
 Workers use public `sessionController.create/resolveAgent`, `workspaceRegistry.create`, `agent.followup/whenIdle/cancel`, and Session events. Each execution receives a UUID Session ID, separate workspace, and independent model history visible in DSH. Allowed tools and task instructions are configured per preset. Worker messages contain the complete command envelope and business data, without broker credentials. A scoped report_result tool collects the validated business report; final assistant text is not interpreted as a result.
 
-The repository separates applications, plugins, configuration, scripts, documentation, and tests following LAI-Trial. The Arco Design frontend lives in `app/gateway-web` and composes shared layout, form, dialog, and status components. The retired Reviewer Web client is removed. `scripts/start.mjs` creates a project-specific profile without changing LAI-Trial settings. Official package versions follow `config/dsh-baseline.json`.
+The repository separates applications, plugins, configuration, scripts, documentation, and tests following LAI-Trial. The Arco Design frontend lives in `app/gateway-web` and composes shared layout, form, dialog, and status components. The retired `app/reviewer-web` directory is removed. The original DSH-native configuration page is shipped in the plugin client and remains separate from Arco, sharing the same settings APIs. `scripts/start.mjs` creates a project-specific profile without changing LAI-Trial settings. Official package versions follow `config/dsh-baseline.json`.
 
 ## Processing and persistence
 
