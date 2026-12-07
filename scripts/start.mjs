@@ -14,7 +14,9 @@ const manifest={name:'iqe-reviewer-profile',private:true,type:'module',dependenc
 await writeFile(resolve(profile,'package.json'),JSON.stringify(manifest,null,2)+'\n')
 try{await readFile(resolve(profile,'cordis.patch.yml'))}catch(e){if(e.code!=='ENOENT')throw e;await writeFile(resolve(profile,'cordis.patch.yml'),'[]\n')}
 await (await import('./migrate-profile.mjs')).migrateProfile(resolve(profile,'cordis.patch.yml'))
-const child=spawn(process.execPath,[resolve(root,'node_modules/@deepseek-ai/dsh/lib/bin.js'),'--profile','iqe-reviewer',...process.argv.slice(2)],{cwd:root,env:{...process.env,DSH_HOME:home},stdio:'inherit'})
-for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>child.kill(signal))
-child.on('error',error=>{console.error(error);process.exitCode=1})
-child.on('exit',(code,signal)=>{process.exitCode=code??(signal?1:0)})
+const args=process.argv.slice(2)
+if(args.some(arg=>['--dump-config','--help','--version'].includes(arg))){
+ const child=spawn(process.execPath,[resolve(root,'node_modules/@deepseek-ai/dsh/lib/bin.js'),'--profile','iqe-reviewer',...args],{cwd:root,env:{...process.env,DSH_HOME:home},stdio:'inherit'})
+ for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>child.kill(signal))
+ child.on('exit',code=>{process.exitCode=code??1})
+}else await (await import('./gateway-launch.mjs')).launchGateway(root,home,args)

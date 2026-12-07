@@ -3,6 +3,9 @@ import type {} from '@deepseek-ai/dsh-settings'
 import type {} from '@deepseek-ai/dsh-host-webserver'
 import type {} from '@deepseek-ai/dsh-client-connection'
 import { z } from 'zod'
+import type {} from '@deepseek-ai/dsh-web-app'
+import type {IncomingMessage} from 'node:http'
+function expectedOrigin(ctx:Context,req:IncomingMessage){const advertised=ctx.get('webApp')?.getAdvertisedUrl();return advertised?`${new URL(advertised).protocol}//${req.headers.host}`:`${('encrypted' in req.socket&&req.socket.encrypted)?'https':'http'}://${req.headers.host}`}
 export interface DebugEvent { at:string; kind:string; details:unknown }
 export class Diagnostics {
  private events:DebugEvent[]=[]
@@ -28,7 +31,7 @@ export function settingsApi<T>(ctx:Context,options:{namespace:string;path:string
    const view=()=>({revision:section()!.revision,value:(section()!.value as {settings:T}).settings,secrets:section()!.secrets,status:options.status()})
    if(req.method==='GET'){res.end(JSON.stringify(view()));return}
    if(req.method!=='POST'){res.writeHead(405);res.end('{}');return}
-   if(req.headers['x-iqe-config']!=='1'||(req.headers.origin&&req.headers.origin!==`${('encrypted' in req.socket&&req.socket.encrypted)?'https':'http'}://${req.headers.host}`)){res.writeHead(403);res.end('{}');return}
+   if(req.headers['x-iqe-config']!=='1'||(req.headers.origin&&req.headers.origin!==expectedOrigin(web,req))){res.writeHead(403);res.end('{}');return}
    try{
     let body='';for await(const chunk of req){body+=chunk.toString();if(Buffer.byteLength(body)>262144){res.writeHead(413);res.end('{}');return}}
     const request=JSON.parse(body)
@@ -56,5 +59,20 @@ export function readApi(ctx:Context,path:string,read:()=>unknown|Promise<unknown
   if(req.method!=='GET'){res.writeHead(405);res.end();return}
   res.setHeader('content-type','application/json');res.setHeader('cache-control','no-store')
   try{res.end(JSON.stringify(await read()))}catch{res.writeHead(503);res.end(JSON.stringify({error:'Catalog temporarily unavailable; check upstream plugin status.'}))}
+ }})))
+}
+
+export class ApiError extends Error{constructor(readonly status:number,message:string){super(message)}}
+export function writeApi(ctx:Context,path:string,write:(value:unknown)=>Promise<unknown>){
+ ctx.inject(['webServer','connection'],web=>web.effect(()=>web.webServer.register({kind:'exact',path,handler:async(req,res)=>{
+  const rejected=web.connection.requestRejection(req);if(rejected!==undefined){res.writeHead(rejected);res.end();return}
+  res.setHeader('content-type','application/json');res.setHeader('cache-control','no-store')
+  if(req.method!=='POST'){res.writeHead(405);res.end('{}');return}
+  if(req.headers['x-iqe-config']!=='1'||(req.headers.origin&&req.headers.origin!==expectedOrigin(web,req))){res.writeHead(403);res.end('{}');return}
+  try{
+   let body='';for await(const chunk of req){body+=chunk.toString();if(Buffer.byteLength(body)>262144)throw new ApiError(413,'Request exceeds the configuration limit')}
+   let input:unknown;try{input=JSON.parse(body)}catch{throw new ApiError(400,'Invalid JSON request')}
+   res.end(JSON.stringify(await write(input)))
+  }catch(error){const conflict=error&&typeof error==='object'&&'code' in error&&error.code==='SETTINGS_CONFLICT';res.writeHead(error instanceof ApiError?error.status:conflict?409:400);res.end(JSON.stringify({error:error instanceof ApiError?error.message:conflict?'Settings changed elsewhere. Reload before applying.':error instanceof z.ZodError?error.issues.map(i=>`${i.path.join('.')}: ${i.message}`).join('\n'):'Could not apply configuration. Check diagnostics.'}))}
  }})))
 }

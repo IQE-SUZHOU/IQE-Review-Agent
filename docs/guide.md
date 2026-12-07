@@ -1,6 +1,10 @@
 # Configuration guide
 
-Run `npm start -- --no-open` to launch the isolated `iqe-reviewer` profile. Use `--port 3083` to select another port. Open the authenticated launch URL, then select **LAI Gateway**.
+Run `npm start -- --no-open` to launch the isolated `iqe-reviewer` profile. Use `--port 3083` to select another port. Open the authenticated **LAI Gateway** launch URL. Dashboard is `/`, the configuration wizard is `/setup`, and native DSH is `/dsh/`.
+
+The wizard guides you through the broker, Agent Preset, queues, and final review. It preserves existing entries and blank credentials. Activation checks the existing receive queue; saving as disabled skips connection checks. Shared broker changes affect existing roles. Stale revisions are rejected rather than overwriting newer edits.
+
+Use `--public-url https://gateway.example.com` to advertise a public origin. Keep the URL at the origin root; the launcher mounts DSH automatically. For built-in HTTPS, pass both `--tls-cert` and `--tls-key`. The DSH backend listens only on a private loopback port.
 
 ## MQ Transport
 
@@ -30,6 +34,6 @@ Direct queue consumers must read the AMQP `status` header for execution status. 
 
 ## Debug, About, and runtime data
 
-Debug is an inline tab with raw message data and formatted events. About is the last tab and reads the actual package version.
+Debug is an inline page with raw message data and formatted events. About is last in navigation and reads the actual package version.
 
 Runtime profiles, credentials, sessions, workspaces, results, and audits are stored under ignored `.runtime/`. `REVIEWER_DSH_HOME` overrides the DSH home. Settings updates use revision checks; blank secret inputs preserve existing credentials. Do not share a state directory between processes.

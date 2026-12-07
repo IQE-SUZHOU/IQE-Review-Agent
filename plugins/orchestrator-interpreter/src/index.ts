@@ -1,3 +1,4 @@
+import {registerGateway} from './gateway/index.js'
 import {createRequire} from 'node:module'
 import type {} from '@deepseek-ai/dsh-settings'
 import {Context,Service,type Volatile} from '@deepseek-ai/cordis'
@@ -16,7 +17,7 @@ const RouteSettings=z.object({
 })
 export const SettingsSchema=z.object({enabled:z.boolean().default(false),debugMode:z.boolean().default(false),timeoutMs:z.number().default(600000),workspaceRoot:z.string().default('.runtime/processor/workspaces'),stateDirectory:z.string().default('.runtime/processor/state'),routes:z.array(RouteSettings).default([])})
 export default class OrchestratorInterpreter extends Service{
- static inject=['mqTransport','presetCatalog','sessionController','workspaceRegistry','sessionPersistence','agents','tools','systemPrompt']
+ static inject=['settings','mqTransport','presetCatalog','sessionController','workspaceRegistry','sessionPersistence','agents','tools','systemPrompt']
  static Config=z.object({settings:SettingsSchema.volatile()})
  private pending=Promise.resolve()
  private processor?:Processor
@@ -27,10 +28,12 @@ export default class OrchestratorInterpreter extends Service{
  private diagnostics=new Diagnostics()
  constructor(ctx:Context,private config:{settings:Volatile<ProcessorSettings>}){
   super(ctx,'orchestratorInterpreter')
-  readApi(ctx,'/interpreter-api/status',()=>{
+  const roles=()=>{
    const settings=this.config.settings.get(),transport=ctx.mqTransport.transport
-   return {roles:Object.fromEntries(settings.routes.map(role=>[role.id,{queue:role.queue,subscription:role.subscription,...roleConnectionStatus(role.enabled,settings.enabled,transport.enabled,this.status,transport.states[role.subscription])}]))}
-  })
+   return Object.fromEntries(settings.routes.map(role=>[role.id,{queue:role.queue,subscription:role.subscription,...roleConnectionStatus(role.enabled,settings.enabled,transport.enabled,this.status,transport.states[role.subscription])}]))
+  }
+  readApi(ctx,'/interpreter-api/status',()=>({roles:roles()}))
+  registerGateway(ctx,{roles,events:()=>[...ctx.mqTransport.transport.diagnostics.snapshot(),...this.diagnostics.snapshot(),...(this.processor?.diagnostics.snapshot()??[])].sort((a,b)=>a.at.localeCompare(b.at)),apply:()=>this.applySettings(),status:()=>this.status,failed:error=>this.diagnostics.add('setup_error',errorDetails(error)),version:createRequire(import.meta.url)('../package.json').version})
   readApi(ctx,'/interpreter-api/about',()=>{
    const require=createRequire(import.meta.url)
    const own=require('../package.json')
@@ -60,6 +63,6 @@ export default class OrchestratorInterpreter extends Service{
     this.off.push(this.ctx.mqTransport.register(subscription,d=>this.processor!.handle(d),role.queue?{id:subscription,queue:role.queue,concurrency:role.concurrency,enabled:true,useOwnCredentials:role.useOwnCredentials,username:role.username,password:role.password}:undefined))
    }
    this.status='Ready';this.last=json
-  }catch(error){this.status='Configuration error';this.diagnostics.add('configuration_error',errorDetails(error));throw error}
+  }catch(error){this.last='';for(const off of this.off)off();this.off=[];await this.ctx.mqTransport.transport.settled();this.processor?.close();this.processor=undefined;this.status='Configuration error';this.diagnostics.add('configuration_error',errorDetails(error));throw error}
  });return this.pending}
 }

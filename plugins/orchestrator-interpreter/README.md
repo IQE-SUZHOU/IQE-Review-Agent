@@ -7,7 +7,7 @@ Receive queue -> fixed preset -> report_result -> schema validation
   -> result envelope -> durable storage -> reply destination -> confirmed input ACK
 ```
 
-The unified page provides MQ Transport, Agent Presets, Agent Roles, Debug, and About tabs. Each role binds one receive queue to one preset and one reply destination. Model, prompt, optional tools, and Output schema are configured per preset. Agent selection never depends on message content, mode, regular expressions, or field mappings.
+The project launcher serves an Arco Design Dashboard, configuration wizard, Agent Presets, Agent Roles, Settings, Debug, and About. Native DSH is available at `/dsh/`. The installable plugin provides the backend services and authenticated APIs; the frontend lives in `app/gateway-web`. Each role binds one receive queue to one preset and one reply destination. Model, prompt, optional tools, and Output schema are configured per preset. Agent selection never depends on message content, mode, regular expressions, or field mappings.
 
 ## Report submission
 

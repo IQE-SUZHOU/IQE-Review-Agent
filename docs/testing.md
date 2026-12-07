@@ -19,6 +19,8 @@ For documentation-only edits, inspect language, links, examples, and the diff in
 npm run test:integration
 ```
 
+HTTP routing, static assets, authentication forwarding, and WebSocket tunneling are checked through CLI integration tests without browser automation. The real MQ/DSH test also checks wizard validation, stale revisions, successful setup, and rollback after a late configuration failure.
+
 The profile migration test runs without RabbitMQ. The real MQ/DSH test is skipped unless `PIPELINE_TEST_MQ` is supplied. Its environment variables are:
 
 | Variable | Meaning | Default |

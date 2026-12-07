@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 - 2026-12-07
+
+- Add an Arco Design Dashboard and four-step configuration wizard using shared components.
+- Add role and preset editors, connection checks, inline diagnostics, and version information.
+- Validate setup revisions and restore owned settings on failure without overwriting concurrent edits.
+- Serve native DSH under `/dsh/` through authenticated HTTP and WebSocket proxying.
+- Remove the retired Reviewer Web client and its plugin client entry.
+
+Breaking change: the root URL now opens LAI Gateway. Use `/dsh/` for native DSH; standalone plugin installation supplies backend APIs rather than the retired sidebar client.
+
 ## 0.5.3 - 2026-12-07
 
 - Rename the user-facing plugin to LAI Gateway across the sidebar, configuration page, About information, and current documentation.

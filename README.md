@@ -11,13 +11,14 @@ npm install
 npm start -- --no-open
 ```
 
-Open the authenticated URL printed by DSH and select **LAI Gateway**:
+Open the **LAI Gateway** authenticated launch URL printed by the launcher. The default address is `http://127.0.0.1:3080/`.
 
-1. **MQ Transport**: configure broker connection details.
-2. **Agent Presets**: choose a model, define instructions and allowed tools, and configure the Output schema.
-3. **Agent Roles**: bind a receive queue to a preset; configure Reply queue and Result data source. Each role header shows live MQ readiness. Add buttons appear above the role and preset lists.
-4. **Debug**: inspect raw messages, validation errors, results, and acknowledgement events.
-5. **About**: inspect the actual plugin and runtime versions.
+- **Dashboard** (`/`): live connection status and recent events.
+- **Configuration wizard** (`/setup`): connect a broker, select or create a preset, configure queues, and review before applying.
+- **Agent Roles**, **Agent Presets**, and **Settings**: manage existing configuration through shared Arco Design forms and dialogs.
+- **Debug**: inspect raw messages, errors, results, and acknowledgement events inline.
+- **About**: actual package and runtime versions; last in navigation.
+- **DSH** (`/dsh/`): native conversations, workspaces, and sessions.
 
 New deployments start with MQ processing disabled. Queue topology and broker permissions must be provisioned by the orchestrator or broker administrator.
 
@@ -64,7 +65,7 @@ The reviewed interface document specifies status-bearing exchange routing instea
 ## Project structure
 
 ```text
-app/reviewer-web/                     English configuration UI
+app/gateway-web/                      Arco Design dashboard and guided setup
 plugins/orchestrator-interpreter/     Single installable plugin
   src/transport/                     AMQP connections and reliable delivery
   src/presets/                       Model, prompt, tools and Output schema
@@ -82,7 +83,7 @@ Internal modules are not separately installed plugins. The launcher backs up and
 
 ## Install as a plugin
 
-Build from the repository root, then run `npm pack` in `plugins/orchestrator-interpreter`. Add `@lai/orchestrator-interpreter` to the target profile's dependencies and `dsh.profile.bundles`, after the official base and Web bundles.
+Build from the repository root, then run `npm pack` in `plugins/orchestrator-interpreter`. Add `@lai/orchestrator-interpreter` to the target profile's dependencies and `dsh.profile.bundles`, after the official base and Web bundles. The package provides backend services and authenticated APIs; the project launcher supplies the Dashboard and `/dsh/` proxy.
 
 Delivery is at least once. Consumers must deduplicate result message IDs. Use one process per state directory; distributed locking is not implemented.
 

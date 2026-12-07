@@ -1,0 +1,13 @@
+export type Schema=Record<string,unknown>
+export interface Broker{host:string;port:number;vhost:string;username:string;password:string;tls:boolean}
+export interface Preset{id:string;name:string;description:string;provider:string;model:string;reasoningEffort:string;prompt:string;tools:string[];outputSchema:Schema}
+export interface Role{id:string;enabled:boolean;subscription:string;queue:string;concurrency:number;useOwnCredentials:boolean;username:string;password:string;preset:string;resultSource:string;adapter:'orchestrator_v1'|'raw_json';resultQueue:string;resultExchange:string;resultRoutingKey:string}
+export interface MqSettings{enabled:boolean;broker:Broker;subscriptions:unknown[];reconnectMs:number;maxMessageBytes:number}
+export interface ProcessorSettings{enabled:boolean;debugMode:boolean;timeoutMs:number;workspaceRoot:string;stateDirectory:string;routes:Role[]}
+export interface SettingsView<T>{revision:number;value:T;status:unknown}
+export interface Bundle{mq:SettingsView<MqSettings>;presets:SettingsView<{presets:Preset[]}>;processor:SettingsView<ProcessorSettings>}
+export interface RoleStatus{label:string;tone:'success'|'warning'|'error'|'neutral';detail:string;queue:string;subscription:string}
+export interface EventRecord{at:string;kind:string;details:unknown}
+export interface DashboardData{version:string;processorStatus:string;broker:Pick<Broker,'host'|'port'|'vhost'|'tls'>&{enabled:boolean};presets:Pick<Preset,'id'|'name'|'provider'|'model'>[];roles:(Pick<Role,'id'|'enabled'|'queue'|'resultQueue'|'resultSource'|'preset'>&RoleStatus)[];events:EventRecord[]}
+export interface ModelCatalog{groups:{id:string;name?:string;models:{id:string;name:string;reasoning?:{efforts?:{id:string;name?:string}[]}}[]}[]}
+export interface ToolGroup{id:string;name:string;tools:{name:string;description:string}[]}

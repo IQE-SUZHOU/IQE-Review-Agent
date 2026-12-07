@@ -1,6 +1,6 @@
 {
   "name": "@lai/orchestrator-interpreter",
-  "version": "0.5.3",
+  "version": "0.6.0",
   "type": "module",
   "license": "MIT",
   "main": "lib/index.js",
@@ -9,7 +9,6 @@
     ".": "./lib/index.js",
     "./package.json": "./package.json",
     "./core": "./lib/core.js",
-    "./client": "./lib/client.js",
     "./transport": "./lib/transport/index.js",
     "./presets": "./lib/presets/index.js"
   },
@@ -57,15 +56,6 @@
     "manifestVersion": 1,
     "bundle": {
       "patch": "./cordis.patch.yml"
-    },
-    "client": {
-      "platform": "web",
-      "inject": [
-        "@deepseek-ai/dsh-client-locale",
-        "@deepseek-ai/dsh-client-ui-renderer",
-        "@deepseek-ai/dsh-client-ui-layout",
-        "@deepseek-ai/dsh-client-ui-sidebar"
-      ]
     }
   },
   "description": "LAI Gateway connects message queues to configurable DSH Agent Presets with validated report submission."

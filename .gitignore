@@ -5,3 +5,5 @@ lib/
 *.tgz
 
 .DS_Store
+
+dist/

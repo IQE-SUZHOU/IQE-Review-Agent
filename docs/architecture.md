@@ -15,7 +15,7 @@ Input RabbitMQ broker
 
 Workers use public `sessionController.create/resolveAgent`, `workspaceRegistry.create`, `agent.followup/whenIdle/cancel`, and Session events. Each execution receives a UUID Session ID, separate workspace, and independent model history visible in DSH. Allowed tools and task instructions are configured per preset. Worker messages contain the complete command envelope and business data, without broker credentials. A scoped report_result tool collects the validated business report; final assistant text is not interpreted as a result.
 
-The repository separates applications, plugins, configuration, scripts, documentation, and tests following LAI-Trial. The build copies the native client module from `app/reviewer-web` into the plugin's `lib/` directory for standalone distribution. `scripts/start.mjs` creates a project-specific profile without changing LAI-Trial settings. Official package versions follow `config/dsh-baseline.json`.
+The repository separates applications, plugins, configuration, scripts, documentation, and tests following LAI-Trial. The Arco Design frontend lives in `app/gateway-web` and composes shared layout, form, dialog, and status components. The retired Reviewer Web client is removed. `scripts/start.mjs` creates a project-specific profile without changing LAI-Trial settings. Official package versions follow `config/dsh-baseline.json`.
 
 ## Processing and persistence
 
@@ -31,10 +31,16 @@ Command TTL starts at `orchestrator.produced_at`. The execution deadline is the 
 
 ## Configuration and scope
 
-The English configuration panel opens from **LAI Gateway** in the DSH home sidebar. Its API uses DSH authentication and Host/Origin checks, with an additional custom header for writes. Settings updates use revisions to reject stale edits. Blank secret inputs preserve existing credentials. Debug retains raw messages and delivery metadata; settings responses redact configured credentials.
+The launcher serves the Gateway Dashboard at `/` and proxies native DSH HTTP and WebSocket traffic under `/dsh/` to a private loopback port. The advertised public origin, authentication cookies, Host, and Origin are preserved; installed framework code is unchanged. Its API uses DSH authentication and Host/Origin checks, with an additional custom header for writes. Settings updates use revisions to reject stale edits. Blank secret inputs preserve existing credentials. Debug retains raw messages and delivery metadata; settings responses redact configured credentials.
 
 This initial release reviews inline evidence only. Review quality requires evaluation against a golden dataset with the selected real model; deterministic fixtures validate execution behavior. External evidence adapters, distributed locks, audit retention policies, and automated DLQ replay are outside this release.
 
 ## Report acceptance boundary
 
 A Preset owns its Output schema. Settings updates compile it before mutation. Each worker receives an independent ResultReport collector and a scoped report_result tool with that schema as its parameters. Invalid submissions expose validation errors and do not change the collector. A valid submission is copied and cannot be replaced with different data. The processor receives only an accepted report, constructs the envelope, stores it durably, and publishes it. Ending the turn without an accepted report is an execution failure. See [the schema guide](output-schema.md).
+
+## Guided setup
+
+The wizard validates all settings and captured revisions before writing. When activation is requested, it tests the broker connection and checks the existing receive queue without declaring topology. It applies presets, transport, then processing configuration. On failure, it restores only revisions still owned by that setup request, preserving concurrent changes. Role and preset editors also submit the revision captured when opened.
+
+The connection test is temporary and never consumes messages. Shared broker changes affect existing roles. Saving a disabled role allows configuration before broker topology is ready.

@@ -1,9 +1,0 @@
-{
-  "name": "@lai/reviewer-web",
-  "version": "0.5.3",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "build": "node build.mjs"
-  }
-}

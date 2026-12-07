@@ -1,6 +1,6 @@
 {
   "name": "iqe-reviewer-agent",
-  "version": "0.5.3",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -12,7 +12,7 @@
     "node": ">=24.9.0"
   },
   "scripts": {
-    "build": "npm run build -w @lai/orchestrator-interpreter && npm run build -w @lai/reviewer-web",
+    "build": "npm run build -w @lai/orchestrator-interpreter && npm run build -w @lai/gateway-web",
     "typecheck": "npm run build && npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "test:integration": "tsx --test tests/integration/*.test.ts",

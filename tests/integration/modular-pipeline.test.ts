@@ -57,6 +57,29 @@ test('MQ subscription → fixed preset → confirmed result',{skip:!process.env.
   assert(prompts[0].includes('REVIEW_PRESET_MARKER'));assert(prompts[2].includes('JSON_PRESET_MARKER'))
   const presets=await get('/presets-api/settings');assert.equal(presets.status['fixture-review'],'Ready')
   const r=await fetch('http://127.0.0.1:3094/mq-api/settings',{method:'POST',headers:{...headers,'content-type':'application/json','x-iqe-config':'1'},body:JSON.stringify({revision:mq.revision,value:{...mq.value,broker:{...mq.value.broker,username:'',password:''},enabled:false}})});assert.equal(r.status,200);assert.deepEqual((await r.json()).status,{})
+  assert.equal((await fetch('http://127.0.0.1:3094/gateway-api/session')).status,401)
+  assert.equal((await fetch('http://127.0.0.1:3094/dsh/mq-api/settings')).status,401)
+  const shell=await fetch('http://127.0.0.1:3094/dsh/',{headers});assert.equal(shell.status,200);const html=await shell.text();assert.match(html,/DeepSeek Harness/)
+  const asset=html.match(/src="\.\/([^"]+\.js)"/)?.[1];assert(asset);assert.equal((await fetch('http://127.0.0.1:3094/dsh/'+asset,{headers})).status,200)
+  assert.match(await (await fetch('http://127.0.0.1:3094/',{headers})).text(),/LAI Gateway/)
+  const post=async(path:string,value:unknown,origin='http://127.0.0.1:3094')=>fetch('http://127.0.0.1:3094'+path,{method:'POST',headers:{...headers,origin,'content-type':'application/json','x-iqe-config':'1'},body:JSON.stringify(value)})
+  const views=async()=>({mq:await get('/mq-api/settings'),presets:await get('/presets-api/settings'),processor:await get('/interpreter-api/settings')})
+  const before=await views(),wizardPreset=preset('fixture-wizard','WIZARD_PRESET_MARKER'),wizardRole={...route('wizard','unused',wizardPreset.id,'orchestrator_v1'),subscription:'wizard',queue:name+'.wizard',enabled:false}
+  const setup={mq:{revision:before.mq.revision,value:before.mq.value},presets:{revision:before.presets.revision,value:{presets:[...before.presets.value.presets,wizardPreset]}},processor:{revision:before.processor.revision,value:{...before.processor.value,routes:[...before.processor.value.routes,wizardRole]}},roleId:'wizard'}
+  assert.equal((await post('/gateway-api/connection-test',{},'http://untrusted.invalid')).status,403)
+  const invalid:any=structuredClone(setup);invalid.presets.value.presets.at(-1).outputSchema={type:'array'}
+  assert.equal((await post('/gateway-api/setup',invalid)).status,400);assert.deepEqual(await views(),before)
+  const missing=structuredClone(setup);missing.mq.value.enabled=true;missing.processor.value.routes.at(-1).enabled=true
+  assert.equal((await post('/gateway-api/setup',missing)).status,400);assert.deepEqual(await views(),before)
+  const applied=await post('/gateway-api/setup',setup);if(applied.status!==200)console.error(JSON.stringify((await get('/interpreter-api/settings/debug')).events.filter((e:any)=>e.kind==='setup_error')));assert.equal(applied.status,200,await applied.text())
+  assert((await get('/presets-api/settings')).value.presets.some((p:any)=>p.id===wizardPreset.id))
+  assert((await get('/interpreter-api/settings')).value.routes.some((r:any)=>r.id==='wizard'&&!r.enabled))
+  assert.equal((await post('/gateway-api/setup',setup)).status,409)
+  const stable=await views(),badRole={...wizardRole,id:'rollback',subscription:'rollback',enabled:true,username:'',password:''}
+  const rollback={mq:{revision:stable.mq.revision,value:stable.mq.value},presets:{revision:stable.presets.revision,value:stable.presets.value},processor:{revision:stable.processor.revision,value:{...stable.processor.value,routes:[...stable.processor.value.routes,badRole]}},roleId:'rollback'}
+  assert.equal((await post('/gateway-api/setup',rollback)).status,400)
+  const restored=await views();for(const key of ['mq','presets','processor'] as const)assert.deepEqual(restored[key].value,stable[key].value)
+  assert.equal(restored.processor.status,'Ready')
   console.log('Verified real DSH managed presets, fixed queue-to-preset bindings, intact JSON, deduplication, authenticated APIs and secret-preserving saves.')
  }catch(error){console.error(log.replace(/token=[^\s]+/g,'token=[redacted]'));throw error}
  finally{

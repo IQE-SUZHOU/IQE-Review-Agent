@@ -78,6 +78,7 @@ export default class PresetCatalog extends Service{
    }
   });return this.pending
  }
+ async refresh(){await this.applySettings()}
  async resolve(id:string):Promise<Preset>{
   await this.pending
   const presets=this.config.settings.get().presets

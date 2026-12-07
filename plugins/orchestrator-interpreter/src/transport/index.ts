@@ -12,10 +12,10 @@ declare module '@deepseek-ai/cordis'{interface Context{mqTransport:MqTransport}}
 export default class MqTransport extends Service{
  static Config=z.object({settings:SettingsSchema.volatile()})
  readonly transport=new Transport()
+ private last=''
  constructor(ctx:Context,private config:{settings:Volatile<TransportSettings>}){
   super(ctx,'mqTransport')
-  let last=''
-  const apply=async()=>{const settings=transportSchema.parse(config.settings.get());const json=JSON.stringify(settings);if(json===last)return;await this.transport.configure(settings);last=json}
+  const apply=()=>this.refresh()
   settingsApi(ctx,{namespace:'mq-transport',path:'/mq-api/settings',schema:transportSchema,settings:config.settings,apply,status:()=>this.transport.states,debug:()=>({status:this.transport.states,events:this.transport.diagnostics.snapshot()}),preserve:(next,previous)=>{
    const n=next as TransportSettings
    return {...n,broker:{...n.broker,username:n.broker?.username||previous.broker.username,password:n.broker?.password||previous.broker.password}}
@@ -24,5 +24,6 @@ export default class MqTransport extends Service{
   ctx.effect(()=>()=>this.transport.stop())
   void apply()
  }
+ async refresh(){const settings=transportSchema.parse(this.config.settings.get()),json=JSON.stringify(settings);if(json===this.last)return;await this.transport.configure(settings);this.last=json}
  register(...args:Parameters<Transport['register']>){return this.transport.register(...args)}
 }
