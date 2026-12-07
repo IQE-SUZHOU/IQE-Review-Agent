@@ -19,7 +19,7 @@ function App(){
  const [auth,setAuth]=useState<'loading'|'ready'|'required'>('loading'),[failure,setFailure]=useState(''),[path,setPath]=useState(location.pathname),[drawer,setDrawer]=useState(false)
  useEffect(()=>{void api('/gateway-api/session').then(()=>setAuth('ready')).catch(error=>{if(error.status===401)setAuth('required');else setFailure(error.message)});const unauthorized=()=>setAuth('required'),back=()=>setPath(location.pathname);window.addEventListener('gateway:unauthorized',unauthorized);window.addEventListener('popstate',back);return()=>{window.removeEventListener('gateway:unauthorized',unauthorized);window.removeEventListener('popstate',back)}},[])
  function navigate(next:string){history.pushState(null,'',next);setPath(next);setDrawer(false);window.scrollTo(0,0)}
- const navigation=(compact=false)=><Menu collapse={compact} selectedKeys={[path]} onClickMenuItem={navigate}>{items.map(item=><Menu.Item key={item.path}>{item.icon}{item.label}</Menu.Item>)}</Menu>
+ const navigation=(compact=false)=><Menu collapse={compact} selectedKeys={[path]} onClickMenuItem={navigate}>{items.map(item=><Menu.Item key={item.path} renderItemInTooltip={()=>item.label}>{item.icon}<span className="navigation-label">{item.label}</span></Menu.Item>)}</Menu>
  const themeControl=<Tooltip content={theme==='dark'?'Switch to light mode':'Switch to dark mode'}><Button type="text" icon={theme==='dark'?<IconSun/>:<IconMoon/>} aria-label={theme==='dark'?'Switch to light mode':'Switch to dark mode'} onClick={toggleTheme}/></Tooltip>
  if(failure)return <div className="signin"><Card><Alert type="error" content={failure}/><Button onClick={()=>location.reload()}>Retry connection</Button></Card></div>
  if(auth==='loading')return <div className="loading"><Spin/></div>

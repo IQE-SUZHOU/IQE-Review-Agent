@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.3 - 2026-12-07
+
+- Display LAI Gateway as the sole application name in the brand, logo accessibility label, and tooltip.
+- Center collapsed navigation icons in consistent 40px buttons and show text-only tooltips.
+
 ## 0.6.2 - 2026-12-07
 
 - Add persistent light/dark appearance and collapsible desktop navigation to the Arco application.
