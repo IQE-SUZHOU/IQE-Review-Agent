@@ -20,6 +20,8 @@ Open the **LAI Gateway** authenticated launch URL printed by the launcher. The d
 - **About**: actual package and runtime versions; last in navigation.
 - **DSH** (`/dsh/`): native conversations, workspaces, and sessions.
 
+Use the header appearance button to switch light/dark mode and the navigation button to collapse the desktop sidebar. Both choices persist locally. The application reuses the LAI Superagent logo.
+
 New deployments start with MQ processing disabled. Queue topology and broker permissions must be provisioned by the orchestrator or broker administrator.
 
 ## Message flow

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.2 - 2026-12-07
+
+- Add persistent light/dark appearance and collapsible desktop navigation to the Arco application.
+- Reuse the LAI Superagent logo in the sidebar, sign-in page, and favicon.
+- Preserve mobile drawer navigation and the separate native DSH configuration page.
+
 ## 0.6.1 - 2026-12-07
 
 - Restore the original DSH-native LAI Gateway configuration page and sidebar entry.
