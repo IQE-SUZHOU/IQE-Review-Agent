@@ -12,7 +12,12 @@
 - Keep MQ communication in `src/transport`, Agent Presets in `src/presets`, and shared settings/authentication/diagnostics in `src/shared`. Message processing owns fixed role bindings, execution, result validation, and persistence.
 - These are internal modules, not separate workspace packages or independently installed plugins. Do not restore the retired Reviewer package.
 - Keep the unified configuration page in `app/reviewer-web/client.js`: MQ Transport, Agent Presets, Agent Roles, Debug, and About. About is last. Debug is a tab; tool selection uses a dialog with grouped, wrapping tool grids.
+- Show MQ readiness beside each role name, using actual transport subscription state rather than configuration readiness. Poll status without replacing unsaved form drafts. Keep Add role and Add preset controls above their lists.
 - Each subscription maps to one fixed preset. Pass complete JSON input through; do not introduce message matchers, regex routing, mode-based dispatch, or field mapping without an explicit request.
+- Require MQ workers to submit business objects through `report_result`. Do not restore parsing of final assistant chat text as a successful result.
+- Keep each Preset's Output schema configurable. Compile schemas before settings are saved; validate submissions without coercion, default insertion, or field removal. Invalid submissions must remain unaccepted and accepted reports must be immutable.
+- Keep report submission separate from optional task tools. The mandatory report tool must remain available even when the allowed-tools list is empty.
+- Let code own the orchestrator envelope, task identifiers and publishing. Models submit only the business report. Preserve direct reply queue delivery and AMQP status headers unless explicitly changed.
 - Generate random preset IDs on creation and do not expose ID editing. Display names are editable. Do not introduce compatibility aliases unless requested.
 - Keep defaults valid when presets are removed. Use DSH public APIs and lifecycle hooks; do not edit installed framework code.
 

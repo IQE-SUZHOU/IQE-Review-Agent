@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.1 - 2026-12-07
+
+- Show live MQ readiness beside each role name and move Add role / Add preset above their lists.
+- Document schema configuration, tool submission, current integration commands, and development invariants.
+- Add the mandatory report_result tool and per-Preset Output schemas with a Review example and conditional field validation.
+- Replace the legacy Reviewer envelope with the reviewed `{orchestrator, agent}` contract.
+- Generate result ULIDs and timestamps in code, preserve task context, and configure the result producer per role.
+- Accept opaque business objects, optional subtask/step fields, and empty initial data sources.
+- Retain direct reply queues and carry execution status in AMQP headers.
+- Remove obsolete Reviewer schemas and update protocol examples.
+
+Breaking change: `orchestrator_v1` now requires the two-section envelope; old flat `payload` messages are not accepted. Use new idempotency keys for the new contract.
+
 ## 0.4.0 - 2026-12-02
 
 - Add configurable direct reply queues per role using the default exchange.

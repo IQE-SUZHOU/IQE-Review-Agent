@@ -44,6 +44,7 @@ export class Transport {
  private serialized=Promise.resolve()
  private settings?:TransportSettings
  states:Record<string,string>={}
+ get enabled(){return !!this.settings?.enabled}
  configure(settings:TransportSettings){this.settings=structuredClone(settings);return this.restart()}
  register(id:string,handler:Handler,subscription?:Subscription){if(this.handlers.has(id))throw new Error('Subscription already owned: '+id);this.handlers.set(id,handler);if(subscription)this.overrides.set(id,structuredClone(subscription));void this.restart();return()=>{if(this.handlers.get(id)===handler){this.handlers.delete(id);this.overrides.delete(id);void this.restart()}}}
  private restart(){this.serialized=this.serialized.catch(()=>{}).then(async()=>{
@@ -65,6 +66,7 @@ export class Transport {
  private async supervise(settings:TransportSettings,subscription:Subscription,handler:Handler,signal:AbortSignal){
   while(!signal.aborted){
    const lifetime=new AbortController();const joined=AbortSignal.any([signal,lifetime.signal]);let connection:ChannelModel|undefined;const tasks=new Set<Promise<void>>()
+   joined.addEventListener('abort',()=>{this.states[subscription.id]=signal.aborted?'Stopped':'Reconnecting'},{once:true})
    try{
     this.states[subscription.id]='Connecting'
     const e={...settings.broker,...(subscription.useOwnCredentials?{username:subscription.username??'',password:subscription.password??''}:{})}

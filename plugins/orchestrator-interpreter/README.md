@@ -1,21 +1,36 @@
 # LAI Message Processor
 
-Package: `@lai/orchestrator-interpreter`. MQ transport, Agent Presets, shared configuration, and message processing are internal modules of this single plugin. Each subscription binds to one fixed Agent Preset.
+`@lai/orchestrator-interpreter` is the single installable plugin. Transport, Agent Presets, shared configuration, and message processing are internal modules.
 
 ```text
-Receive queue -> fixed preset (complete JSON message) -> reply exchange + routing key
+Receive queue -> fixed preset -> report_result -> schema validation
+  -> result envelope -> durable storage -> reply destination -> confirmed input ACK
 ```
 
-The configuration page provides MQ connection settings, Agent Presets, and role bindings, plus Debug and About tabs. Each role has a name, receive queue, preset, reply exchange, and reply routing key. Advanced options provide concurrency, separate credentials, and reply format selection.
+The unified page provides MQ Transport, Agent Presets, Agent Roles, Debug, and About tabs. Each role binds one receive queue to one preset and one reply destination. Model, prompt, optional tools, and Output schema are configured per preset. Agent selection never depends on message content, mode, regular expressions, or field mappings.
 
-Agent selection does not depend on message content, mode, regular expressions, or field mappings.
+## Report submission
 
-The `orchestrator_v1` reply format validates IQE review decisions and constructs the orchestrator envelope. The `raw_json` format returns the agent's JSON result unchanged. The Reviewer gate field comes from the original request for the reply contract only; it does not control dispatch.
+MQ workers submit their final business object through `report_result`. Its parameters describe the preset's Output schema. Invalid submissions return validation errors for correction. Only accepted reports are returned to the processor; plain assistant text is never parsed as a successful result. Accepted reports are immutable.
 
-Results are written to SQLite before the internal MQ transport module publishes them. Duplicate messages reuse saved results. Configuration and Debug endpoints use DSH local authentication. Versioned updates prevent configuration conflicts.
+Use **Agent Presets -> Define output schema** to edit JSON Schema. **Load Review example** provides verdict, reason code, requested information, and checks with conditional rules. Other presets can define different business fields. The mandatory report tool is automatically available even when no optional task tools are selected.
 
-Legacy settings are migrated at startup with a backup beside the original profile. Existing queue names and credentials are preserved.
+The tool is installed for MQ worker execution. Selecting the same preset in an ordinary chat does not itself create a report collector or publish a message.
 
-### Direct reply queues
+## Result envelopes and delivery
 
-Set **Reply queue** on each Agent Role to publish directly to that queue using the default exchange (`""`). Queue names are configurable per role. If the field is blank, the exchange and routing key under Advanced are used. The broker account must have permission to publish through the default exchange to the destination queue. Publisher confirmation and mandatory delivery checks still apply before acknowledging the input.
+`orchestrator_v1` accepts and returns `{orchestrator, agent}`. The preset receives the entire input JSON. The plugin places the accepted report in `agent`, creates the message ID and timestamp, sets the configured Result data source, preserves task context, and omits command TTL. `raw_json` publishes the accepted report object without this wrapper.
+
+Set **Reply queue** to publish through the default exchange (`""`) using that queue name as the routing key. Leave it blank to use Advanced exchange/routing settings. Direct queue consumers must read execution status from AMQP `headers.status`. This differs from the reviewed contract's status-bearing result routing key.
+
+Results are committed to SQLite before persistent, mandatory publishing. The broker must confirm delivery without a mandatory return before the input is acknowledged. Duplicate messages reuse saved results. Broker topology belongs to the orchestrator or administrator.
+
+## Configuration and documentation
+
+Settings and Debug endpoints use DSH local authentication. Configuration revisions prevent stale updates; blank secret fields preserve stored credentials. Legacy profile configuration is migrated with a backup. Runtime data remains outside the package.
+
+- [Configuration guide](../../docs/guide.md)
+- [Output schema guide](../../docs/output-schema.md)
+- [Protocol](../../docs/protocol.md)
+- [Delivery guarantees](../../docs/architecture.md)
+- [Testing](../../docs/testing.md)

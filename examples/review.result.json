@@ -1,0 +1,20 @@
+{
+  "orchestrator": {
+    "msg_id": "01JBQ8ZM6Q4R2T8V0W3X5Y7Z9A",
+    "msg_type": "result",
+    "schema": "v1",
+    "produced_at": "2026-12-07T01:01:00Z",
+    "task_id": "01JBQ8ZJ0R6T2V4W6X8Y0Z2A4B",
+    "sub_task_id": "sub-01J8Z6K2Q1",
+    "data_source": "review",
+    "step_id": "r1",
+    "attempt": 1,
+    "idempotency_key": "sub-01J8Z6K2Q1:r1:1"
+  },
+  "agent": {
+    "verdict": "needs_info",
+    "requested_info": [
+      "Provide the patch and verification results."
+    ]
+  }
+}

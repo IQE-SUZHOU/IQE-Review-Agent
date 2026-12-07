@@ -1,7 +1,7 @@
 # Gate 6a Review Field Contract Proposal
 
 Date: 2026-12-03
-Status: Design proposal. This document does not change the implemented Review v1 protocol.
+Status: Business-field design proposal. The two-section transport wrapper is implemented by orchestrator_v1; the detailed business requirements below are not enforced by the plugin.
 
 ## Purpose and ownership
 
@@ -20,7 +20,7 @@ Gate 6a evaluates whether a proposed remediation resolves the original failure a
 | Conditional | Required when the stated condition applies. |
 | Optional | Useful context; omission alone does not block review. |
 
-This proposal uses two top-level objects: `orchestrator` for message metadata and `agent` for business input or review output. It differs from the [implemented Review v1 protocol](protocol.md) and requires a versioned implementation change before use.
+This proposal uses two top-level objects: `orchestrator` for message metadata and `agent` for business input or review output. The wrapper follows the [implemented orchestrator v1 protocol](protocol.md); adopting the business requirements below still requires agreement between the participating agents.
 
 ## Message structure and orchestrator metadata
 
@@ -359,4 +359,4 @@ Gate 6a determines affected behavior, regression risk, and whether available tes
 
 Store the rubric, allowed repository/branch policy, model settings, timeouts, and evidence limits in trusted configuration. Do not let request fields override them. Evidence retrieval must use supported public extension points; the current evidence-only worker must receive resolved content unless retrieval support is explicitly implemented.
 
-Adopting this proposal requires an explicit versioned contract change, validator updates, producer alignment, documentation, and targeted tests. This documentation change does not implement runtime behavior, bump package versions, or update the running transport schema.
+Adopting this proposal requires an explicit versioned contract change, validator updates, producer alignment, documentation, and targeted tests. The transport wrapper is implemented separately; this proposal does not itself activate the detailed business-field requirements.

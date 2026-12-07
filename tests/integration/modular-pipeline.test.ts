@@ -21,13 +21,17 @@ test('MQ subscription → fixed preset → confirmed result',{skip:!process.env.
   const user=body.messages.find((m:any)=>m.role==='user')
   const content=typeof user.content==='string'?user.content:user.content.map((b:any)=>b.text??'').join('')
   const c=JSON.parse(content)
-  const output=c.case_id?{case_id:c.case_id,verdict:'approve',reason_code:'ok',requested_info:[],checks:{evidence:'provided'}}:{answer:'converted:'+c.payload.text}
+  const output=c.orchestrator?{verdict:'approve',reason_code:'ok',requested_info:[],checks:{evidence:'provided'}}:{answer:'converted:'+c.payload.text}
   res.writeHead(200,{'content-type':'text/event-stream'})
   const event=(delta:any,finish_reason:any=null)=>res.write('data: '+JSON.stringify({id:'fixture',object:'chat.completion.chunk',created:Math.floor(Date.now()/1000),model:'fixture',choices:[{index:0,delta,finish_reason}]})+'\n\n')
-  event({role:'assistant',content:JSON.stringify(output)});event({},'stop');res.end('data: [DONE]\n\n')
+  const contentOf=(m:any)=>typeof m.content==='string'?m.content:m.content?.map((x:any)=>x.text??'').join('')??''
+  const accepted=body.messages.some((m:any)=>m.role==='tool'&&/"accepted"\s*:\s*true/.test(contentOf(m)))
+  if(accepted){event({role:'assistant',content:'Report submitted.'});event({},'stop')}
+  else{event({role:'assistant',tool_calls:[{index:0,id:'report_'+Date.now(),type:'function',function:{name:'report_result',arguments:JSON.stringify(output)}}]});event({},'tool_calls')}
+  res.end('data: [DONE]\n\n')
  });model.listen(0,'127.0.0.1');await once(model,'listening');const modelPort=(model.address() as {port:number}).port
  const preset=(id:string,prompt:string)=>({id,name:id,description:'fixture',provider:'fixture',model:'fixture',reasoningEffort:'',prompt,tools:[]})
- const route=(id:string,routingKey:string,preset:string,adapter:string)=>({id,enabled:true,subscription:adapter==='orchestrator_v1'?'review-jobs':'json-jobs',queue:adapter==='orchestrator_v1'?queue:jsonQueue,concurrency:2,useOwnCredentials:true,username,password,routingKey,stage:adapter==='orchestrator_v1'?'reviewer':'',mode:adapter==='orchestrator_v1'?'gate2':'',preset,adapter,matchType:'bodyRegex',bodyPattern:adapter==='orchestrator_v1'?'"case_id"\\s*:':'"text"\\s*:',regexFlags:'',inputMapping:adapter==='json'?{text:'body.payload.text'}:{},outputMapping:adapter==='json'?{answer:'result.answer',requestId:'properties.messageId'}:{},resultQueue:outQueue,resultExchange:results,resultRoutingKey:adapter==='orchestrator_v1'?'ci.result.reviewer.gate2':'converted'})
+ const route=(id:string,_routingKey:string,preset:string,adapter:string)=>({id,enabled:true,subscription:adapter==='orchestrator_v1'?'review-jobs':'json-jobs',queue:adapter==='orchestrator_v1'?queue:jsonQueue,concurrency:2,useOwnCredentials:true,username,password,preset,adapter,resultSource:'review',resultQueue:outQueue,resultExchange:results,resultRoutingKey:'unused'})
  const overlay=[
   {id:'agent-default-model',config:{provider:'fixture',model:'fixture'}},
   {id:'llm-pi-ai',config:{providers:{fixture:{apiKeyEnv:'PIPELINE_FIXTURE_KEY',api:'openai-completions',baseURL:`http://127.0.0.1:${modelPort}/v1`,models:[{id:'fixture',contextWindow:32768,maxTokens:1024}]}}}},
@@ -45,12 +49,12 @@ test('MQ subscription → fixed preset → confirmed result',{skip:!process.env.
   const mq=await get('/mq-api/settings');assert(!JSON.stringify(mq).includes(password),'MQ password redacted')
   const catalog=await get('/presets-api/models');assert(catalog.groups.some((g:any)=>g.id==='fixture'&&g.models.some((m:any)=>m.id==='fixture')));assert(Array.isArray((await get('/presets-api/tools')).tools));
   const interpreter=await get('/interpreter-api/settings');assert(!JSON.stringify(interpreter).includes(password),'role credentials redacted');assert.equal(interpreter.value.routes[0].queue,queue);assert.equal(interpreter.value.routes[1].queue,jsonQueue);
-  const now=new Date().toISOString(),command={schema:'v1',msg_id:'01JBQ9E7F9H1K3M5P7R9T2V4W6',msg_type:'command',produced_by:'orchestrator',produced_at:now,stage:'reviewer',correlation_id:'fixture-case',run_id:'fixture-run',case_id:'fixture-case',step_id:'g2',attempt:1,idempotency_key:'fixture-case:g2:1',ttl_ms:600000,payload:{mode:'gate2',input:{case_id:'fixture-case',source:'ci',job:'nightly',signal:'error',rca:'infra',loop_seq:1,requested_focus:null}}}
+  const now=new Date().toISOString(),command={orchestrator:{schema:'v1',msg_id:'01JBQ9E7F9H1K3M5P7R9T2V4W6',msg_type:'command',produced_at:now,task_id:'fixture-task',sub_task_id:'fixture-sub',data_source:'verification',step_id:'r1',attempt:1,idempotency_key:'fixture-sub:r1:1',ttl_ms:600000},agent:{evidence:['fixture evidence']}}
   const send=async(key:string,body:unknown,messageId:string)=>{channel.publish(name,key,Buffer.from(JSON.stringify(body)),{messageId,persistent:true});await channel.waitForConfirms();return until(async()=>{const m=await channel.get(outQueue,{noAck:true});return m?JSON.parse(m.content.toString()):undefined})}
-  const a=await send('ci.cmd.reviewer.gate2',command,'fixture-command');if(!a.payload.output)console.error(JSON.stringify(await get('/interpreter-api/settings/debug'),null,2));assert.equal(a.stage,'reviewer');assert.equal(a.payload.output.gate,'gate2');assert.equal(a.payload.output.verdict,'approve')
-  const duplicate=await send('ci.cmd.reviewer.gate2',command,'fixture-command');assert.equal(duplicate.msg_id,a.msg_id);assert.equal(calls,1)
-  const b=await send('jobs.convert',{payload:{text:'hello'}},'generic-command');assert.deepEqual(b,{answer:'converted:hello'});assert.equal(calls,2)
-  assert(prompts[0].includes('REVIEW_PRESET_MARKER'));assert(prompts[1].includes('JSON_PRESET_MARKER'))
+  const a=await send('ci.cmd.reviewer.gate2',command,'fixture-command');assert.deepEqual(Object.keys(a).sort(),['agent','orchestrator']);assert.equal(a.orchestrator.data_source,'review');assert.equal(a.orchestrator.task_id,command.orchestrator.task_id);assert.equal(a.agent.verdict,'approve');assert(!('ttl_ms' in a.orchestrator))
+  const duplicate=await send('ci.cmd.reviewer.gate2',command,'fixture-command');assert.equal(duplicate.orchestrator.msg_id,a.orchestrator.msg_id);assert.equal(calls,2)
+  const b=await send('jobs.convert',{payload:{text:'hello'}},'generic-command');assert.deepEqual(b,{answer:'converted:hello'});assert.equal(calls,4)
+  assert(prompts[0].includes('REVIEW_PRESET_MARKER'));assert(prompts[2].includes('JSON_PRESET_MARKER'))
   const presets=await get('/presets-api/settings');assert.equal(presets.status['fixture-review'],'Ready')
   const r=await fetch('http://127.0.0.1:3094/mq-api/settings',{method:'POST',headers:{...headers,'content-type':'application/json','x-iqe-config':'1'},body:JSON.stringify({revision:mq.revision,value:{...mq.value,broker:{...mq.value.broker,username:'',password:''},enabled:false}})});assert.equal(r.status,200);assert.deepEqual((await r.json()).status,{})
   console.log('Verified real DSH managed presets, fixed queue-to-preset bindings, intact JSON, deduplication, authenticated APIs and secret-preserving saves.')

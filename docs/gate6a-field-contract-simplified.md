@@ -259,4 +259,4 @@ The supplied result metadata retains `data_source=review`. Gate 6a identifies th
 
 Assessing regression coverage does not prove absence of regressions. Running additional tests requires configured tools and an execution environment. The orchestrator owns retries and workflow routing.
 
-This is a documentation proposal only. Adopting the wrapper and simplified fields requires explicit protocol and validator changes; it does not alter the running implementation.
+This is a documentation proposal only. The wrapper is implemented by orchestrator_v1. Adopting these simplified business-field requirements still requires agreement between participating agents; this document does not activate them.

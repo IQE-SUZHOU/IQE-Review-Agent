@@ -1,81 +1,104 @@
 # IQE Review Agent
 
-A standalone DeepSeek Harness application and plugin for **IQE Gate 6a / Gate 2 Review**. It consumes RabbitMQ commands, runs each review in an independent worker session, and publishes validated results to the orchestrator.
+A standalone DeepSeek Harness application with one LAI Message Processor plugin. Each MQ subscription binds to one fixed Agent Preset. The preset submits its business result through a schema-validated tool, and the plugin constructs and publishes the result message.
 
-The project follows the LAI-Trial directory structure and public Session APIs, with DSH pinned to `0.2.2-rc.1`. It uses an isolated profile and does not modify framework source or LAI-Trial runtime data.
-
-## Message flow
-
-```text
-Command broker → q.agent.review → independent DSH worker
-  → validated decision + durable audit → result broker → q.orch.results
-```
-
-The reviewer returns `approve`, `needs_info`, or `reject`. It evaluates supplied evidence without executing fixes, modifying tickets, or invoking downstream stages. Results are stored before publishing; input messages are acknowledged only after broker confirmation.
+Requires Node.js >=24.9, the pinned DSH `0.2.2-rc.1`, RabbitMQ, and a tool-capable model.
 
 ## Quick start
-
-Requires Node.js 24.9 or later, RabbitMQ, and a configured model.
 
 ```sh
 npm install
 npm start -- --no-open
 ```
 
-Open the authenticated URL printed by DSH, then select **LAI Message Processor** in the home sidebar. Configure the model under **Settings → Models**. Enter the shared broker credentials, queues, and routing settings, then enable the subscription. Subscriptions are disabled initially.
+Open the authenticated URL printed by DSH and select **LAI Message Processor**:
+
+1. **MQ Transport**: configure broker connection details.
+2. **Agent Presets**: choose a model, define instructions and allowed tools, and configure the Output schema.
+3. **Agent Roles**: bind a receive queue to a preset; configure Reply queue and Result data source. Each role header shows live MQ readiness. Add buttons appear above the role and preset lists.
+4. **Debug**: inspect raw messages, validation errors, results, and acknowledgement events.
+5. **About**: inspect the actual plugin and runtime versions.
+
+New deployments start with MQ processing disabled. Queue topology and broker permissions must be provisioned by the orchestrator or broker administrator.
+
+## Message flow
+
+```text
+Configured receive queue
+  -> envelope validation, idempotency and TTL checks
+  -> independent DSH worker with the complete JSON input
+  -> report_result tool validates the preset's Output schema
+  -> plugin constructs result metadata
+  -> durable SQLite result and audit
+  -> configured reply destination with publisher confirmation
+  -> input ACK
+```
+
+Model chat text is not a submitted result. A missing or invalid report cannot become a successful business result. Duplicate messages reuse the saved result without another model execution.
+
+## Define the result fields
+
+Open **Agent Presets -> Define output schema**. Define a JSON Schema for the business object, or select **Load Review example**, then **Use schema** and **Save and apply**.
+
+The schema controls required fields, types, enums, additional properties, and conditional rules. Each preset can define different fields. The mandatory `report_result` tool is automatically available to MQ workers, independently of optional allowed tools. Validation errors are returned to the model for correction; an accepted report cannot be replaced.
+
+See [Output schemas and report submission](docs/output-schema.md) for a complete example.
+
+## Envelope and reply destination
+
+The `orchestrator_v1` adapter accepts and returns two sections:
+
+```json
+{
+  "orchestrator": {},
+  "agent": {}
+}
+```
+
+These empty objects illustrate the structure only; real metadata is required. The model submits only the business object for `agent`. Code generates the result message ID, timestamp, result type, and configured Result data source; task/subtask/step/attempt/idempotency fields are preserved and command TTL is omitted. The `raw_json` adapter publishes the validated business report without the envelope.
+
+Set **Reply queue** per role to publish directly through the default exchange (`""`), with the queue name as routing key. If blank, the exchange and routing key under Advanced are used exactly as configured. The account must have permission for the selected destination. For direct queue delivery, execution status is carried in AMQP `headers.status`, not in the result JSON.
+
+The reviewed interface document specifies status-bearing exchange routing instead; the direct-queue integration deliberately differs at the transport layer. See [the protocol](docs/protocol.md) before connecting a consumer.
 
 ## Project structure
 
 ```text
-app/reviewer-web/          Compact English configuration panel and sidebar entry
-plugins/orchestrator-interpreter/  Unified LAI plugin
-  src/transport/          AMQP connection and reliable delivery
-  src/presets/            Model, prompt and tool configuration
-  src/shared/             Settings and diagnostics
-config/                   Pinned DSH baseline
-scripts/                  Isolated profile launcher
-tests/integration/       RabbitMQ and real DSH Session integration tests
-examples/                 Review v1 command example
-docs/                     Setup, protocol, architecture and testing guides
-.runtime/                 Ignored local profiles, sessions, results and audit data
+app/reviewer-web/                     English configuration UI
+plugins/orchestrator-interpreter/     Single installable plugin
+  src/transport/                     AMQP connections and reliable delivery
+  src/presets/                       Model, prompt, tools and Output schema
+  src/shared/                        Authentication, settings and diagnostics
+  src/report.ts                      Report validation and accepted-result state
+config/                              Pinned DSH baseline
+scripts/                             Isolated profile launcher and migration
+tests/integration/                   Migration and real MQ/DSH fixtures
+examples/                            Command and result JSON examples
+docs/                                Setup, schemas, protocol and testing
+.runtime/                            Ignored local profiles and runtime artifacts
 ```
 
-## Validation
-
-```sh
-npm run check
-npm run config:dump
-```
-
-The integration suite uses real RabbitMQ and DSH Sessions with a local deterministic model fixture. Production credentials and real-model quality evaluation are separate deployment checks.
-
-## Documentation
-
-- [Configuration guide](docs/guide.md)
-- [Review v1 protocol](docs/protocol.md)
-- [Architecture and delivery guarantees](docs/architecture.md)
-- [Integration testing](docs/testing.md)
-- [D-group interface draft](https://tcn281zp606c.feishu.cn/wiki/Bq6SwPvG7i5zOHkrvWFcYJL3nXf)
+Internal modules are not separately installed plugins. The launcher backs up and migrates legacy profile configuration. Preset IDs are generated and immutable in the editor; display names remain editable. Credentials and runtime files are excluded from Git.
 
 ## Install as a plugin
 
-Build from the repository root and run `npm pack` in `plugins/orchestrator-interpreter`. Add `@lai/orchestrator-interpreter` to the profile's dependencies and `dsh.profile.bundles`, after the official base and Web bundles. Its bundle loads the internal transport, presets, and message processing modules.
+Build from the repository root, then run `npm pack` in `plugins/orchestrator-interpreter`. Add `@lai/orchestrator-interpreter` to the target profile's dependencies and `dsh.profile.bundles`, after the official base and Web bundles.
 
-Delivery is at least once. Downstream consumers must deduplicate result message IDs. Use one process per state directory; distributed deduplication and external evidence retrieval are outside this initial release.
+Delivery is at least once. Consumers must deduplicate result message IDs. Use one process per state directory; distributed locking is not implemented.
 
+## Validation and documentation
 
-## Modular LAI configuration
+```sh
+npm run check
+npm run test:integration
+```
 
-One plugin, `@lai/orchestrator-interpreter`, provides all functionality on the **LAI Message Processor** page:
+Real MQ tests are opt-in and use isolated test queues and a local deterministic model, without consuming production model quota. See [testing](docs/testing.md) for the environment variables and setup.
 
-- MQ Transport manages connections and reliable message delivery.
-- Agent Presets provides model selection from the DSH catalog, prompt editing, and an allowed-tools dialog.
-- LAI Message Processor binds each role to one receive queue, one fixed preset, and one reply destination.
-
-Complete JSON messages are passed directly to the fixed preset, without content matchers, regular expressions, or field mappings. Advanced options provide role-specific credentials, concurrency, and `orchestrator_v1` or `raw_json` reply formats. The launcher migrates legacy Reviewer settings with `scripts/migrate-profile.mjs` and saves a backup beside the profile.
-
-Run `npm run check` for builds, type checking, and unit tests. Run `npm run test:integration` to verify migration. The real MQ/DSH pipeline test is `tests/integration/modular-pipeline.test.ts`; enable it with `PIPELINE_TEST_MQ`, `PIPELINE_TEST_USER`, `PIPELINE_TEST_PASS`, and optionally `PIPELINE_TEST_VHOST`. It uses isolated test queues and leaves business queues unchanged.
-
-### Direct reply queues
-
-Set **Reply queue** on each Agent Role to publish directly to that queue using the default exchange (`""`). Queue names are configurable per role. If the field is blank, the exchange and routing key under Advanced are used. The broker account must have permission to publish through the default exchange to the destination queue. Publisher confirmation and mandatory delivery checks still apply before acknowledging the input.
+- [Configuration guide](docs/guide.md)
+- [Output schemas and report submission](docs/output-schema.md)
+- [Orchestrator v1 protocol](docs/protocol.md)
+- [Architecture and delivery guarantees](docs/architecture.md)
+- [Development and Git rules](AGENTS.md)
+- [Changelog](CHANGELOG.md)
+- [Reviewed interface contract](https://tcn281zp606c.feishu.cn/wiki/Saw6wTiDdijWBvkmupkcN2T8nMh)

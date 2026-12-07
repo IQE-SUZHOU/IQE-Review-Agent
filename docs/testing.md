@@ -1,22 +1,71 @@
 # Testing
 
-`npm run check` runs type checking, deterministic unit tests, and the build. Unit tests cover contract validation, publisher confirms/returns, TTL, conflicting idempotency keys, duplicate delivery, cancellation, worker failure, and cached results across runtime restart.
-
-## Local integration test
-
-Start a loopback-only RabbitMQ instance using test credentials `guest/guest` and vhost `/ci`:
+## Build and unit checks
 
 ```sh
-docker run -d --rm --name iqe-reviewer-test-mq \
-  -p 127.0.0.1:5679:5672 -e RABBITMQ_DEFAULT_VHOST=/ci rabbitmq:4-alpine
-docker exec iqe-reviewer-test-mq rabbitmq-diagnostics -q ping
-npm run build
-REVIEWER_TEST_MQ=5679 npm run test:integration
-docker stop iqe-reviewer-test-mq
+npm run typecheck
+npm test
 ```
 
-The test harness provisions temporary exchanges, queues, and bindings before starting the plugin, including a command queue with an existing TTL argument. The plugin only consumes and publishes. The suite also creates an isolated DSH profile, worker directories, and SQLite state. It runs real Harness Sessions and RabbitMQ with a local OpenAI-compatible SSE fixture, without consuming production model quota. It checks all three verdicts, separate Sessions, duplicate suppression, result publication, authenticated configuration access, credential redaction, secret preservation, and revision conflicts.
+Unit tests cover nested envelopes, optional metadata, producer attribution, intact business objects, TTL, conflicting idempotency keys, duplicate delivery, worker failures, publisher confirms, mandatory returns, and ACK/NACK behavior.
 
-Commands and results share one broker connection, with separate consumer and publisher-confirm channels.
+Report tests cover required fields, types, enums, additional properties, conditional rules, independent preset schemas, immutable accepted reports, and rejection of invalid schemas. Runtime validation must not coerce types, insert defaults, or silently remove fields.
 
-Artifacts remain in `.runtime/integration-*` for inspection. The suite closes its child process and removes its broker topology. Production model quality, account permissions, and actual topology compatibility require separate deployment validation.
+For documentation-only edits, inspect language, links, examples, and the diff instead of rerunning code tests.
+
+## Integration suite
+
+```sh
+npm run test:integration
+```
+
+The profile migration test runs without RabbitMQ. The real MQ/DSH test is skipped unless `PIPELINE_TEST_MQ` is supplied. Its environment variables are:
+
+| Variable | Meaning | Default |
+| --- | --- | --- |
+| `PIPELINE_TEST_MQ` | AMQP port on localhost; enables the test | Not set |
+| `PIPELINE_TEST_USER` | Broker username | `guest` |
+| `PIPELINE_TEST_PASS` | Broker password | `guest` |
+| `PIPELINE_TEST_VHOST` | Dedicated test vhost | `ci` |
+
+The test uses unique temporary command/reply queues and exchanges, an isolated DSH profile, and a local OpenAI-compatible streaming fixture. The fixture submits through `report_result`; the final assistant acknowledgement is not the result. Assertions cover separate preset bindings, complete input, validated reports, result envelopes, direct replies, duplicate replay without another model call, authenticated APIs, and secret preservation.
+
+### Disposable broker example
+
+Run from the repository root. Use an unused local port and a dedicated test container:
+
+```sh
+export RABBITMQ_DEFAULT_USER=lai_test
+export RABBITMQ_DEFAULT_PASS="$(openssl rand -hex 16)"
+docker run -d --rm --name lai-contract-test-mq \
+  -p 127.0.0.1:5679:5672 \
+  -e RABBITMQ_DEFAULT_USER -e RABBITMQ_DEFAULT_PASS \
+  -e RABBITMQ_DEFAULT_VHOST=ci rabbitmq:4-alpine
+```
+
+Wait until `docker exec lai-contract-test-mq rabbitmq-diagnostics -q ping` succeeds, then run:
+
+```sh
+npm run build
+PIPELINE_TEST_MQ=5679 \
+PIPELINE_TEST_USER="$RABBITMQ_DEFAULT_USER" \
+PIPELINE_TEST_PASS="$RABBITMQ_DEFAULT_PASS" \
+PIPELINE_TEST_VHOST=ci npm run test:integration
+docker stop lai-contract-test-mq
+unset RABBITMQ_DEFAULT_USER RABBITMQ_DEFAULT_PASS
+```
+
+The test removes only its own temporary topology. Artifacts remain under `.runtime/modular-*`. Do not point development probes at business queues or change broker policies to make a test pass.
+
+## Current local mock workflow
+
+If the local fixture has been configured in `.runtime/mq-mock`, its README contains the active endpoints and connection-file location. This ignored directory is machine-specific and is not installed by cloning the repository.
+
+```sh
+node .runtime/mq-mock/send.mjs approve
+node .runtime/mq-mock/send.mjs needs_info
+node .runtime/mq-mock/send.mjs invalid_then_fix
+node .runtime/mq-mock/send.mjs approve --repeat
+```
+
+Verify that invalid fields are rejected before correction, business needs_info still has execution status ok, and repeat delivery reuses the same saved result. These fixtures validate integration, not real model reasoning or review quality.

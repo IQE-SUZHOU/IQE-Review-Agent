@@ -1,37 +1,35 @@
 # Configuration guide
 
-Run `npm start -- --no-open` to launch the isolated `iqe-reviewer` profile on port 3080. To select another port, use `npm start -- --no-open --port 3083`. Open the authenticated launch URL first, then select **LAI Message Processor** in the home sidebar. The former `/reviewer` URL redirects to the DSH home page.
+Run `npm start -- --no-open` to launch the isolated `iqe-reviewer` profile. Use `--port 3083` to select another port. Open the authenticated launch URL, then select **LAI Message Processor**.
 
-## Broker connections
+## MQ Transport
 
-The shared broker endpoint supports host, port, vhost, username, password, and TLS. Enter a hostname without a protocol prefix. TLS commonly uses port 5671. The default vhost is `/ci`. Certificate verification uses the system trust configuration.
+Configure the shared broker host, port, vhost, username, password, and TLS. Enter the host without a protocol prefix. The default vhost is `ci`. TLS commonly uses port 5671 and system certificate verification.
 
-The routing configuration contains only three fields:
+The plugin consumes existing queues and never creates exchanges, queues, or bindings. The orchestrator or broker administrator owns topology, permissions, and dead-letter policies.
 
-- **Command queue**: the existing queue to consume, default `q.agent.review`.
-- **Result exchange**: the existing exchange to publish results to, default `ci.results`.
-- **Result routing key**: the routing key attached to published results, default `ci.result.review`.
+## Agent Presets
 
-The plugin does not create exchanges, queues, or bindings. The orchestrator or broker administrator must provision them, including result routing and dead-letter policies. Consumption uses only the queue name; the publisher does not need the destination result queue name. These defaults still follow the initial draft and must match the deployment's protocol.
+Use **Add preset** above the preset list. Create a preset with an automatically generated, immutable ID and editable display name. Choose a model from the DSH model catalog, configure the prompt, and select allowed tools in the grouped dialog. Blank provider/model inherits the deployment default.
 
-Removed `commandExchange`, `commandRoutingKey`, `resultQueue`, and `declareTopology` settings are ignored and removed from saved configuration on the next panel save.
+The preset receives the complete JSON input. Define an Output schema and instruct the model to submit the business object through `report_result`; the plugin creates the result envelope when `orchestrator_v1` is selected. The schema dialog includes a Review example. See [Output schemas and report submission](output-schema.md) for field rules, sample submissions, and failure behavior. Plain chat JSON is not accepted as a completed report. Model credentials and broker settings are not included in the task input.
 
-## Saving settings
+## Agent Roles
 
-The panel uses DSH authentication, Settings schemas, and revision-checked field updates. Credential reads are redacted. Blank username or password inputs preserve stored values. To remove a credential, explicitly clear its field in the DSH configuration file.
+Use **Add agent role** above the role list. Each role configures one receive queue, one fixed preset, and its reply destination. Different roles must have independent receive queues.
 
-Saving stops consumer connections, cancels active workers, waits for shutdown, and reconnects with the new settings. RabbitMQ redelivers unacknowledged commands. Avoid changing `stateDirectory` while processing tasks because existing idempotency records remain in the previous directory.
+The badge beside each role name reflects the live MQ subscription and refreshes every two seconds. Ready means the broker connection and receive queue subscription are active, not merely that configuration was accepted. Disabled, MQ disabled, Connecting, Reconnecting, Disconnected, and Configuration error indicate other runtime states. Unsaved indicates a draft that has not been applied. Reply publication is confirmed separately when a result is sent. Status polling does not overwrite form edits.
 
-## Reviewer behavior
+- **Reply queue**: publish directly through the default exchange to this configurable queue.
+- **Result data source**: the actual reporting stage, such as `review`, `gate1`, `gate3`, or `triage`; this replaces the previous producer in the outgoing metadata.
+- **Advanced**: concurrency, optional role-specific credentials, reply adapter, and exchange/routing key when Reply queue is blank.
 
-The default `iqe-reviewer` preset mounts no tools. The plugin also restricts all tools for its worker. Reviews use supplied evidence only; this release does not fetch external case data. The orchestrator should supply logs, verification results, and ticket sections needed for a decision. Adjust `rubric` to change review criteria. Workers use the DSH default model. Broker credentials are never included in worker messages.
+Choose `orchestrator_v1` for the `{orchestrator, agent}` contract, or `raw_json` for unchanged JSON responses. Debug mode only relaxes extra incoming envelope fields; required identity and TTL metadata remain validated.
 
-## Runtime data
+Direct queue consumers must read the AMQP `status` header for execution status. This is deliberately different from the reviewed document's status-bearing exchange routing. See [the protocol](protocol.md) for the exact contract.
 
-- `.runtime/dsh/`: isolated profile, settings, model credentials, and Session history.
-- `.runtime/reviewer/workspaces/review-<uuid>/`: separate workspace for each execution.
-- `.runtime/reviewer/state/reviewer.sqlite`: cached results and audit records, including case evidence and decisions.
+## Debug, About, and runtime data
 
-`REVIEWER_DSH_HOME` overrides the DSH home directory. Each plugin instance owns one subscription. Commands and results always share the same broker credentials and vhost. Do not share a state directory between processes. Multiple replicas have separate local idempotency records; distributed locking and shared persistence are outside this release.
+Debug is an inline tab with raw message data and formatted events. About is the last tab and reads the actual package version.
 
-The panel uses DSH theme tokens and native buttons/switches. **Workers and audit** is collapsed initially. Legacy `input` and `output` endpoint settings are replaced by `broker` on the next save; the old input endpoint supplies the shared connection and credentials.
+Runtime profiles, credentials, sessions, workspaces, results, and audits are stored under ignored `.runtime/`. `REVIEWER_DSH_HOME` overrides the DSH home. Settings updates use revision checks; blank secret inputs preserve existing credentials. Do not share a state directory between processes.
