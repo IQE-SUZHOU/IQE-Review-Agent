@@ -7,6 +7,8 @@ npm run typecheck
 npm test
 ```
 
+Run tracing tests cover active/completed/cancelled/expired execution, search, pagination, cached replay, and additive indexing of historical result sessions. The real MQ/DSH fixture checks authenticated history reads without model activation.
+
 Unit tests cover nested envelopes, optional metadata, producer attribution, intact business objects, TTL, conflicting idempotency keys, duplicate delivery, worker failures, publisher confirms, mandatory returns, and ACK/NACK behavior.
 
 Report tests cover required fields, types, enums, additional properties, conditional rules, independent preset schemas, immutable accepted reports, and rejection of invalid schemas. Runtime validation must not coerce types, insert defaults, or silently remove fields.

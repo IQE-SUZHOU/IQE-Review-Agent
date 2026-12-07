@@ -47,5 +47,6 @@ export async function executePreset(ctx:Context,workspaceRoot:string,request:Exe
   signal.removeEventListener('abort',abort)
   if(signal.aborted){abort();await agent.whenIdle()}
   off();for(const release of releases.reverse())release()
+  await ctx.sessionPersistence.flush()
  }
 }

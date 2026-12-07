@@ -52,13 +52,13 @@ export function settingsApi<T>(ctx:Context,options:{namespace:string;path:string
   }}))
  })
 }
-export function readApi(ctx:Context,path:string,read:()=>unknown|Promise<unknown>){
+export function readApi(ctx:Context,path:string,read:(request:import('node:http').IncomingMessage)=>unknown|Promise<unknown>){
  ctx.inject(['webServer','connection'],web=>web.effect(()=>web.webServer.register({kind:'exact',path,handler:async(req,res)=>{
   const rejected=web.connection.requestRejection(req)
   if(rejected!==undefined){res.writeHead(rejected);res.end();return}
   if(req.method!=='GET'){res.writeHead(405);res.end();return}
   res.setHeader('content-type','application/json');res.setHeader('cache-control','no-store')
-  try{res.end(JSON.stringify(await read()))}catch{res.writeHead(503);res.end(JSON.stringify({error:'Catalog temporarily unavailable; check upstream plugin status.'}))}
+  try{res.end(JSON.stringify(await read(req)))}catch(error){res.writeHead(error instanceof ApiError?error.status:503);res.end(JSON.stringify({error:error instanceof ApiError?error.message:'Data temporarily unavailable; check plugin status.'}))}
  }})))
 }
 

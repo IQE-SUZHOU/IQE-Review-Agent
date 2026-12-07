@@ -39,3 +39,13 @@ Direct queue consumers must read the AMQP `status` header for execution status. 
 Debug is an inline page with raw message data and formatted events. About is last in navigation and reads the actual package version.
 
 Runtime profiles, credentials, sessions, workspaces, results, and audits are stored under ignored `.runtime/`. `REVIEWER_DSH_HOME` overrides the DSH home. Settings updates use revision checks; blank secret inputs preserve existing credentials. Do not share a state directory between processes.
+
+## Runs and conversation history
+
+Open **Runs** (`/runs`) in the Arco application. Search task IDs, subtask IDs, step IDs, message IDs, correlation IDs, idempotency keys, session IDs, role names, or preset IDs. Select an execution to see its identifiers and normal chronological conversation: input, assistant replies, and expandable tool arguments/results. No DAG is used.
+
+The list and newest history refresh automatically. Use **Load earlier messages** for older pages. A selected run has a shareable `/runs?run=<run-id>` URL; authentication is still required. History is read passively through the DSH session controller and never resumes a model. A missing or removed session is reported explicitly.
+
+Runs are retained in the configured state directory alongside results. Changing that directory selects a different run index. Completed historical results are indexed on the first upgrade without replaying commands; unavailable historical preset/queue metadata is not invented, and their timestamps reflect result persistence. Newly received commands record a run before execution, including interrupted attempts. Duplicate deliveries reuse the original saved session instead of creating a new execution. Expired commands that never execute have no session.
+
+Run status describes execution, not confirmed MQ delivery. Publisher confirmation and input ACK events remain in Debug. About is pinned to the navigation footer, including collapsed and mobile navigation.

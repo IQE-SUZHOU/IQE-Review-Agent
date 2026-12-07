@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0 - 2026-12-07
+
+- Add searchable MQ execution runs with durable task, subtask, message, and session links.
+- Show chronological conversation history with expandable tool activity, older-message pagination, and live refresh.
+- Index existing saved result sessions without replaying messages; retain interrupted attempts and original sessions for cached results.
+- Pin About to the bottom of navigation and correct brand text contrast in dark mode.
+- Separate layout, router, and page modules; fix the navbar while scrolling only the page content.
+
 ## 0.6.3 - 2026-12-07
 
 - Display LAI Gateway as the sole application name in the brand, logo accessibility label, and tooltip.

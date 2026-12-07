@@ -13,7 +13,10 @@
 - Keep MQ communication in `src/transport`, Agent Presets in `src/presets`, and shared settings/authentication/diagnostics in `src/shared`. Message processing owns fixed role bindings, execution, result validation, and persistence.
 - These are internal modules, not separate workspace packages or independently installed plugins. Do not restore the retired Reviewer package.
 - Keep the Arco Design application in `app/gateway-web`. Dashboard is `/`, guided setup is `/setup`, and DSH is mounted at `/dsh/`. Keep the original DSH-native LAI Gateway configuration page in the plugin client, separate from the Arco Dashboard and wizard. Both interfaces use the same authenticated settings APIs. Keep the retired `app/reviewer-web` directory removed.
+- Keep the Arco shell in `app/gateway-web/src/layout`, route definitions and navigation behavior in `src/router`, and page content in `src/pages`. The navbar and sidebar are fixed; only the content viewport scrolls.
 - Build pages from shared layout, form, dialog, status, and selection components. Keep consistent dimensions and spacing. Tool selection uses grouped, wrapping grids; Debug is an inline page and About is last in navigation.
+- Keep Runs as chronological conversation history, not a DAG. Persist MQ task-to-session links and use passive public DSH history APIs without resuming agents.
+- Pin About to the bottom of desktop and mobile navigation.
 - Show MQ readiness beside each role name, using actual transport subscription state rather than configuration readiness. Poll status without replacing unsaved form drafts. Keep Add role and Add preset controls above their lists.
 - Each subscription maps to one fixed preset. Pass complete JSON input through; do not introduce message matchers, regex routing, mode-based dispatch, or field mapping without an explicit request.
 - Require MQ workers to submit business objects through `report_result`. Do not restore parsing of final assistant chat text as a successful result.

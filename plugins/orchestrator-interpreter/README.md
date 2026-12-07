@@ -36,3 +36,5 @@ Settings and Debug endpoints use DSH local authentication. Configuration revisio
 - [Testing](../../docs/testing.md)
 
 The DSH sidebar includes the original native **LAI Gateway** configuration page. It is separate from the Arco Dashboard and configuration wizard, and both interfaces share authenticated settings APIs. The native client is shipped in the plugin; `app/reviewer-web` remains removed.
+
+The Arco **Runs** page links persisted MQ task identifiers to DSH sessions and displays read-only conversation history. Execution traces survive restarts, and cached result replay keeps the original session link. Existing result links are indexed during the additive database upgrade.

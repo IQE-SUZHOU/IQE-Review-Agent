@@ -32,7 +32,7 @@ export class Processor{
  readonly diagnostics=new Diagnostics()
  private store:Store
  private locks=new Map<string,Promise<void>>()
- constructor(private settings:ProcessorSettings,private execute:Executor){this.store=new Store(settings.stateDirectory)}
+ constructor(private settings:ProcessorSettings,private execute:Executor){this.store=new Store(settings.stateDirectory);this.store.recoverRuns()}
  close(){this.store.close()}
  async handle(delivery:Delivery):Promise<Outbound>{
   let body:unknown,route:Route,command:ReviewCommand|undefined,input:unknown
@@ -52,6 +52,7 @@ export class Processor{
   const previous=this.locks.get(key)??Promise.resolve();let release!:()=>void
   const held=new Promise<void>(r=>{release=r});const lock=previous.then(()=>held);this.locks.set(key,lock)
   await previous
+  let runId:string|undefined
   try{
    delivery.signal.throwIfAborted()
    const cached=this.store.get(key)
@@ -59,10 +60,12 @@ export class Processor{
    if(cached){this.diagnostics.add('cached_result',{route:route.id,key});return cached.result}
    const sessionId='processor-'+randomUUID();const timeout=new AbortController()
    const remaining=command?deadline(command)-Date.now():this.settings.timeoutMs
+   runId=sessionId
+   this.store.startRun({id:sessionId,role:route.id,preset:route.preset,queue:route.queue,taskId:command?.orchestrator.task_id??delivery.properties.correlationId??null,subTaskId:command?.orchestrator.sub_task_id??null,stepId:command?.orchestrator.step_id??null,attempt:command?.orchestrator.attempt??null,messageId:command?.orchestrator.msg_id??delivery.properties.messageId??null,deliveryMessageId:delivery.properties.messageId??null,correlationId:delivery.properties.correlationId??null,idempotencyKey:identity,sessionId:remaining<=0?null:sessionId,startedAt:new Date().toISOString(),finishedAt:null,status:'running',error:null})
    const timer=setTimeout(()=>timeout.abort(new Error('Processor timeout')),Math.max(1,Math.min(remaining,this.settings.timeoutMs)))
    const signal=AbortSignal.any([delivery.signal,timeout.signal])
    let response:unknown
-   let status='ok'
+   let status='ok',runError:string|null=null
    try{
     this.diagnostics.add('role_selected',{role:route.id,preset:route.preset,adapter:route.adapter,input})
     if(remaining<=0&&command){status='expired';response=result(command,{error:{code:'timeout',message:'Command TTL elapsed'}},route.resultSource)}
@@ -71,6 +74,7 @@ export class Processor{
      response=command?result(command,value,route.resultSource):value
     }
    }catch(error){
+    runError=timeout.signal.aborted?'Processor execution deadline exceeded':error instanceof Error?error.message:'Preset execution failed'
     delivery.signal.throwIfAborted();this.diagnostics.add('execution_error',errorDetails(error))
     if(!command)throw error
     status=timeout.signal.aborted&&deadline(command)<=Date.now()?'expired':'retryable'
@@ -79,9 +83,10 @@ export class Processor{
    delivery.signal.throwIfAborted()
    if(command)validateResult(response)
    const outgoing:Outbound={exchange:route.resultQueue?'':route.resultExchange,routingKey:route.resultQueue||route.resultRoutingKey,body:response,messageId:(command?(response as Result).orchestrator.msg_id:(response as any)?.msg_id)??randomUUID(),correlationId:command?.orchestrator.task_id??delivery.properties.correlationId,headers:command?{status,data_source:route.resultSource,idempotency_key:command.orchestrator.idempotency_key,task_id:command.orchestrator.task_id,...(command.orchestrator.sub_task_id!==undefined?{sub_task_id:command.orchestrator.sub_task_id}:{}),attempt:command.orchestrator.attempt}:undefined}
-   this.store.save(key,hash,sessionId,outgoing,input)
+   this.store.save(key,hash,sessionId,outgoing,input,runId,status,runError)
    this.diagnostics.add('result_ready',outgoing)
    return outgoing
-  }finally{release();if(this.locks.get(key)===lock)this.locks.delete(key)}
+  }catch(error){if(runId)this.store.finishRun(runId,delivery.signal.aborted?'interrupted':'failed',error instanceof Error?error.message:'Execution failed');throw error}
+  finally{release();if(this.locks.get(key)===lock)this.locks.delete(key)}
  }
 }

@@ -15,7 +15,7 @@ Input RabbitMQ broker
 
 Workers use public `sessionController.create/resolveAgent`, `workspaceRegistry.create`, `agent.followup/whenIdle/cancel`, and Session events. Each execution receives a UUID Session ID, separate workspace, and independent model history visible in DSH. Allowed tools and task instructions are configured per preset. Worker messages contain the complete command envelope and business data, without broker credentials. A scoped report_result tool collects the validated business report; final assistant text is not interpreted as a result.
 
-The repository separates applications, plugins, configuration, scripts, documentation, and tests following LAI-Trial. The Arco Design frontend lives in `app/gateway-web` and composes shared layout, form, dialog, and status components. The retired `app/reviewer-web` directory is removed. The original DSH-native configuration page is shipped in the plugin client and remains separate from Arco, sharing the same settings APIs. `scripts/start.mjs` creates a project-specific profile without changing LAI-Trial settings. Official package versions follow `config/dsh-baseline.json`.
+The repository separates applications, plugins, configuration, scripts, documentation, and tests following LAI-Trial. The Arco Design frontend lives in `app/gateway-web`: `src/layout` owns the fixed shell and navigation, `src/router` owns route definitions and history navigation, and `src/pages` contains page content. Shared form, dialog, and status components live in `src/components`. The navbar and sidebar remain fixed while the content viewport scrolls. The retired `app/reviewer-web` directory is removed. The original DSH-native configuration page is shipped in the plugin client and remains separate from Arco, sharing the same settings APIs. `scripts/start.mjs` creates a project-specific profile without changing LAI-Trial settings. Official package versions follow `config/dsh-baseline.json`.
 
 ## Processing and persistence
 
@@ -44,3 +44,9 @@ A Preset owns its Output schema. Settings updates compile it before mutation. Ea
 The wizard validates all settings and captured revisions before writing. When activation is requested, it tests the broker connection and checks the existing receive queue without declaring topology. It applies presets, transport, then processing configuration. On failure, it restores only revisions still owned by that setup request, preserving concurrent changes. Role and preset editors also submit the revision captured when opened.
 
 The connection test is temporary and never consumes messages. Shared broker changes affect existing roles. Saving a disabled role allows configuration before broker topology is ready.
+
+## MQ run tracing
+
+A durable run row records the role, preset, receive queue, command identifiers, and assigned session before execution. Result persistence and final execution status commit in the same SQLite transaction. Interrupted executions remain searchable; stale running rows are marked interrupted when the single processor owner starts. Cached redeliveries retain the original session link.
+
+Authenticated, read-only `/gateway-api/runs` and `/gateway-api/run-history` endpoints expose bounded search and passive DSH event pages. The history endpoint resolves only indexed run sessions and does not activate an agent. The Arco Runs page renders messages chronologically with expandable tool details; there is no graph or routing matcher.

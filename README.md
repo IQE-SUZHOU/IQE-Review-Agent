@@ -14,6 +14,7 @@ npm start -- --no-open
 Open the **LAI Gateway** authenticated launch URL printed by the launcher. The default address is `http://127.0.0.1:3080/`.
 
 - **Dashboard** (`/`): live connection status and recent events.
+- **Runs** (`/runs`): search task, subtask, message, correlation, session, or idempotency IDs and read chronological input, assistant replies, and tool activity.
 - **Configuration wizard** (`/setup`): connect a broker, select or create a preset, configure queues, and review before applying.
 - **Agent Roles**, **Agent Presets**, and **Settings**: manage existing configuration through shared Arco Design forms and dialogs.
 - **Debug**: inspect raw messages, errors, results, and acknowledgement events inline.
