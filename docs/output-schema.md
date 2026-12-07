@@ -4,7 +4,7 @@ Each Agent Preset defines the business object its MQ worker must submit. A promp
 
 ## Configure a preset
 
-1. Open **LAI Message Processor -> Agent Presets**.
+1. Open **LAI Gateway -> Agent Presets**.
 2. Select **Define output schema** on the preset.
 3. Enter a JSON Schema, or choose **Load Review example**.
 4. Select **Use schema** to update the draft, then **Save and apply** to validate and persist it.

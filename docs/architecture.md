@@ -31,7 +31,7 @@ Command TTL starts at `orchestrator.produced_at`. The execution deadline is the 
 
 ## Configuration and scope
 
-The English configuration panel opens from **LAI Message Processor** in the DSH home sidebar. Its API uses DSH authentication and Host/Origin checks, with an additional custom header for writes. Settings updates use revisions to reject stale edits. Blank secret inputs preserve existing credentials. Debug retains raw messages and delivery metadata; settings responses redact configured credentials.
+The English configuration panel opens from **LAI Gateway** in the DSH home sidebar. Its API uses DSH authentication and Host/Origin checks, with an additional custom header for writes. Settings updates use revisions to reject stale edits. Blank secret inputs preserve existing credentials. Debug retains raw messages and delivery metadata; settings responses redact configured credentials.
 
 This initial release reviews inline evidence only. Review quality requires evaluation against a golden dataset with the selected real model; deterministic fixtures validate execution behavior. External evidence adapters, distributed locks, audit retention policies, and automated DLQ replay are outside this release.
 

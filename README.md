@@ -1,6 +1,6 @@
 # IQE Review Agent
 
-A standalone DeepSeek Harness application with one LAI Message Processor plugin. Each MQ subscription binds to one fixed Agent Preset. The preset submits its business result through a schema-validated tool, and the plugin constructs and publishes the result message.
+A standalone DeepSeek Harness application with one LAI Gateway plugin. Each MQ subscription binds to one fixed Agent Preset. The preset submits its business result through a schema-validated tool, and the plugin constructs and publishes the result message.
 
 Requires Node.js >=24.9, the pinned DSH `0.2.2-rc.1`, RabbitMQ, and a tool-capable model.
 
@@ -11,7 +11,7 @@ npm install
 npm start -- --no-open
 ```
 
-Open the authenticated URL printed by DSH and select **LAI Message Processor**:
+Open the authenticated URL printed by DSH and select **LAI Gateway**:
 
 1. **MQ Transport**: configure broker connection details.
 2. **Agent Presets**: choose a model, define instructions and allowed tools, and configure the Output schema.

@@ -1,6 +1,6 @@
 {
   "name": "@lai/orchestrator-interpreter",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "type": "module",
   "license": "MIT",
   "main": "lib/index.js",
@@ -67,5 +67,6 @@
         "@deepseek-ai/dsh-client-ui-sidebar"
       ]
     }
-  }
+  },
+  "description": "LAI Gateway connects message queues to configurable DSH Agent Presets with validated report submission."
 }

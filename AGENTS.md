@@ -8,6 +8,7 @@
 
 ## Architecture
 
+- Use **LAI Gateway** as the user-facing product name in UI, logs, and current documentation. Keep internal package identifiers stable unless a package migration is requested.
 - Ship one plugin: `@lai/orchestrator-interpreter` in `plugins/orchestrator-interpreter`.
 - Keep MQ communication in `src/transport`, Agent Presets in `src/presets`, and shared settings/authentication/diagnostics in `src/shared`. Message processing owns fixed role bindings, execution, result validation, and persistence.
 - These are internal modules, not separate workspace packages or independently installed plugins. Do not restore the retired Reviewer package.

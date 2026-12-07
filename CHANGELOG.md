@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.3 - 2026-12-07
+
+- Rename the user-facing plugin to LAI Gateway across the sidebar, configuration page, About information, and current documentation.
+- Preserve internal package names and saved configuration identifiers.
+
 ## 0.5.2 - 2026-12-07
 
 - Move provider, model, reasoning effort, and model catalog refresh into one modal with a compact preset summary.

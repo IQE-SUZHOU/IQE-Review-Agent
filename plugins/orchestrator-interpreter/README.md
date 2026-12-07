@@ -1,4 +1,4 @@
-# LAI Message Processor
+# LAI Gateway
 
 `@lai/orchestrator-interpreter` is the single installable plugin. Transport, Agent Presets, shared configuration, and message processing are internal modules.
 

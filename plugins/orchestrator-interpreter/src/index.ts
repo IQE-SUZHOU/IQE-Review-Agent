@@ -35,7 +35,7 @@ export default class OrchestratorInterpreter extends Service{
    const require=createRequire(import.meta.url)
    const own=require('../package.json')
    let dshVersion='Unknown';try{dshVersion=require('@deepseek-ai/dsh/package.json').version}catch{dshVersion=own.peerDependencies['@deepseek-ai/dsh-agent']}
-   return {'Plugin':'LAI Message Processor','Version':own.version,'DSH':dshVersion,'Node.js':process.version,'Reply protocol':'orchestrator_v1'}
+   return {'Plugin':'LAI Gateway','Version':own.version,'DSH':dshVersion,'Node.js':process.version,'Reply protocol':'orchestrator_v1'}
   })
   settingsApi(ctx,{namespace:'orchestrator-interpreter',path:'/interpreter-api/settings',schema:processorSchema,settings:config.settings,apply:()=>this.applySettings(),status:()=>this.status,preserve:(value,previous)=>{const next=value as ProcessorSettings;return {...next,routes:next.routes.map(route=>{const old=previous.routes.find(r=>r.id===route.id);return {...route,username:route.username||old?.username||'',password:route.password||old?.password||''}})}},debug:()=>({status:this.status,events:[...this.diagnostics.snapshot(),...(this.processor?.diagnostics.snapshot()??[])]})})
   ctx.on('settings/document-updated',()=>{void this.applySettings().catch(()=>{})})

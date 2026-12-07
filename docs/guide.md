@@ -1,6 +1,6 @@
 # Configuration guide
 
-Run `npm start -- --no-open` to launch the isolated `iqe-reviewer` profile. Use `--port 3083` to select another port. Open the authenticated launch URL, then select **LAI Message Processor**.
+Run `npm start -- --no-open` to launch the isolated `iqe-reviewer` profile. Use `--port 3083` to select another port. Open the authenticated launch URL, then select **LAI Gateway**.
 
 ## MQ Transport
 
