@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.2 - 2026-12-08
+
+- Restore the default Arco Design dark palette and remove custom surface color overrides.
+- Preserve light/dark switching and grouped conversation history.
+
 ## 0.7.1 - 2026-12-08
 
 - Use a pure black canvas and near-black surfaces, with blue reserved for navigation selection and actions.
