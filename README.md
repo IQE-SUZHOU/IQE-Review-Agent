@@ -16,7 +16,7 @@ Open the **LAI Gateway** authenticated launch URL printed by the launcher. The d
 - **Dashboard** (`/`): live connection status and recent events.
 - **Runs** (`/runs`): search task, subtask, message, correlation, session, or idempotency IDs and read chronological input, assistant replies, and tool activity grouped into collapsible turns with status and event counts.
 - **Configuration wizard** (`/setup`, opened from About): connect a broker, select or create a preset, configure queues, and review before applying.
-- **Agents → Agent roles / Agent Presets** and **Connection settings**: manage existing configuration through shared Arco Design forms and dialogs.
+- **Agents → Agent roles / Agent Presets / Skills** and **Connection settings**: manage existing configuration through shared Arco Design forms and dialogs.
 - **Debug**: inspect raw messages, errors, results, and acknowledgement events inline.
 - **About**: actual package and runtime versions; last in navigation.
 - **DSH** (`/dsh/`): native conversations, workspaces, and sessions.
@@ -110,3 +110,9 @@ Real MQ tests are opt-in and use isolated test queues and a local deterministic 
 - [Reviewed interface contract](https://tcn281zp606c.feishu.cn/wiki/Saw6wTiDdijWBvkmupkcN2T8nMh)
 
 The DSH sidebar includes the original native **LAI Gateway** configuration page. It is separate from the Arco Dashboard and configuration wizard, and both interfaces share authenticated settings APIs. The native client is shipped in the plugin; `app/reviewer-web` remains removed.
+
+## Skills
+
+Open **Agents -> Skills** to create, edit, enable, or remove managed Markdown skills and browse the live DSH catalog. Managed definitions persist with the authenticated, revisioned Agent Preset settings. Built-in and filesystem definitions are read-only in this page; their source files are preserved.
+
+Enable the `skill` tool in an Agent Preset's allowed tools so its MQ workers can discover and load model-invocable skills. Creating a skill does not grant tools automatically. See [the configuration guide](docs/guide.md#skills).

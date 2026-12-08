@@ -45,7 +45,9 @@ export function registerGateway(ctx:Context,hooks:GatewayHooks){
    const input=setupSchema.parse(raw)
    const mqInput=z.record(z.string(),z.unknown()).parse(input.mq.value)
    const mq=transportSchema.parse({...mqInput,broker:broker(mqInput.broker)})
-   const presets=presetSchema.parse(input.presets.value),oldProcessor=current<ProcessorSettings>('orchestrator-interpreter')
+   const beforePresets=current<z.infer<typeof presetSchema>>('agent-presets'),presetInput=z.record(z.string(),z.unknown()).parse(input.presets.value)
+   const presets=presetSchema.parse({...presetInput,skills:presetInput.skills??beforePresets.skills??[]}),oldProcessor=current<ProcessorSettings>('orchestrator-interpreter')
+   if(JSON.stringify(presets.skills)!==JSON.stringify(beforePresets.skills??[]))await ctx.presetCatalog.validateSkills(presets.skills)
    const processor=processorSchema.parse(input.processor.value)
    for(const route of processor.routes){const old=oldProcessor.routes.find(r=>r.id===route.id);route.username=route.username||old?.username||'';route.password=route.password||old?.password||''}
    const role=processor.routes.find(r=>r.id===input.roleId);if(!role)throw new ApiError(400,'The configured role was not found')

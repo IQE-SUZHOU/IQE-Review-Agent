@@ -1,9 +1,10 @@
 import type {ReactNode} from 'react'
-import {IconHistory,IconApps,IconBug,IconDashboard,IconInfoCircle,IconRobot,IconSettings,IconSwap} from '@arco-design/web-react/icon'
+import {IconBook,IconHistory,IconApps,IconBug,IconDashboard,IconInfoCircle,IconRobot,IconSettings,IconSwap} from '@arco-design/web-react/icon'
 import {Dashboard} from '../pages/dashboard'
 import {Wizard} from '../pages/wizard'
 import {Presets,Roles,Settings} from '../pages/configuration'
 import {Runs} from '../pages/runs'
+import {Skills} from '../pages/skills'
 import {About,Debug} from '../pages/insights'
 export type Navigate=(path:string,options?:{replace?:boolean})=>void
 interface Route{path:string;label:string;icon:ReactNode;footer?:boolean;hidden?:boolean;group?:'agents';render:(navigate:Navigate)=>ReactNode}
@@ -14,6 +15,7 @@ export const routes:Route[]=[
  {path:'/setup',label:'Configuration wizard',hidden:true,icon:<IconApps/>,render:navigate=><Wizard navigate={navigate}/>},
  {path:'/roles',label:'Agent roles',group:'agents',icon:<IconSwap/>,render:navigate=><Roles navigate={navigate}/>},
  {path:'/presets',label:'Agent Presets',group:'agents',icon:<IconRobot/>,render:()=> <Presets/>},
+ {path:'/skills',label:'Skills',group:'agents',icon:<IconBook/>,render:navigate=><Skills navigate={navigate}/>},
  {path:'/settings',label:'Connection settings',icon:<IconSettings/>,render:()=> <Settings/>},
  {path:'/debug',label:'Debug',icon:<IconBug/>,render:()=> <Debug/>},
  {path:'/about',label:'About',icon:<IconInfoCircle/>,footer:true,render:navigate=> <About navigate={navigate}/>},

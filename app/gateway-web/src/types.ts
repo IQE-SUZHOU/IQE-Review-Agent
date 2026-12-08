@@ -5,7 +5,9 @@ export interface Role{id:string;enabled:boolean;subscription:string;queue:string
 export interface MqSettings{enabled:boolean;broker:Broker;subscriptions:unknown[];reconnectMs:number;maxMessageBytes:number}
 export interface ProcessorSettings{enabled:boolean;debugMode:boolean;timeoutMs:number;workspaceRoot:string;stateDirectory:string;routes:Role[]}
 export interface SettingsView<T>{revision:number;value:T;status:unknown}
-export interface Bundle{mq:SettingsView<MqSettings>;presets:SettingsView<{presets:Preset[]}>;processor:SettingsView<ProcessorSettings>}
+export interface ManagedSkill{name:string;description:string;content:string;enabled:boolean;modelInvocable:boolean;userInvocable:boolean}
+export interface PresetSettings{presets:Preset[];skills:ManagedSkill[]}
+export interface Bundle{mq:SettingsView<MqSettings>;presets:SettingsView<PresetSettings>;processor:SettingsView<ProcessorSettings>}
 export interface RoleStatus{label:string;tone:'success'|'warning'|'error'|'neutral';detail:string;queue:string;subscription:string}
 export interface EventRecord{at:string;kind:string;details:unknown}
 export interface DashboardData{version:string;processorStatus:string;broker:Pick<Broker,'host'|'port'|'vhost'|'tls'>&{enabled:boolean};presets:Pick<Preset,'id'|'name'|'provider'|'model'>[];roles:(Pick<Role,'id'|'enabled'|'queue'|'resultQueue'|'resultSource'|'preset'>&RoleStatus)[];events:EventRecord[]}

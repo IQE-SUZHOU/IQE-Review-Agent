@@ -1,3 +1,5 @@
+import {ManagedSkills,managedSkillsSchema,type ManagedSkill} from './skills.js'
+import {ApiError} from '../shared/index.js'
 import {randomUUID} from 'node:crypto'
 import {SessionId} from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-agent'
@@ -12,27 +14,32 @@ import {settingsApi,readApi,Diagnostics,errorDetails} from '../shared/index.js'
 import {DEFAULT_OUTPUT_SCHEMA,REVIEW_OUTPUT_SCHEMA,compileOutputSchema,type OutputSchema} from '../report.js'
 import {groupTools,type CatalogTool} from './tool-groups.js'
 export interface Preset{id:string;name:string;description:string;provider:string;model:string;reasoningEffort:string;prompt:string;tools:string[];outputSchema:OutputSchema}
-export interface PresetSettings{presets:Preset[]}
+export interface PresetSettings{presets:Preset[];skills:ManagedSkill[]}
 const presetConfig=z.object({id:z.string(),name:z.string().default(''),description:z.string().default(''),provider:z.string().default(''),model:z.string().default(''),reasoningEffort:z.string().default(''),prompt:z.string().default(''),tools:z.array(z.string()).default([]),outputSchema:z.any().default(DEFAULT_OUTPUT_SCHEMA)})
-export const SettingsSchema=z.object({presets:z.array(presetConfig).default([])})
-export const presetSchema=schema.object({presets:schema.array(schema.object({id:schema.string().regex(/^[a-zA-Z0-9_-]+$/),name:schema.string().max(200),description:schema.string().max(2000),provider:schema.string(),model:schema.string(),reasoningEffort:schema.string(),prompt:schema.string().max(64000),tools:schema.array(schema.string().min(1)).max(100),outputSchema:schema.record(schema.string(),schema.unknown()).default(DEFAULT_OUTPUT_SCHEMA).superRefine((value,context)=>{try{compileOutputSchema(value)}catch(error){context.addIssue({code:'custom',message:error instanceof Error?error.message:'Invalid output schema'})}})})).max(50)}).refine(v=>new Set(v.presets.map(p=>p.id)).size===v.presets.length,'Duplicate preset id').refine(v=>v.presets.every(p=>!!p.provider===!!p.model),'Provider and model must both be set or both blank')
+const skillConfig=z.object({name:z.string(),description:z.string(),content:z.string(),enabled:z.boolean().default(true),modelInvocable:z.boolean().default(true),userInvocable:z.boolean().default(true)})
+export const SettingsSchema=z.object({presets:z.array(presetConfig).default([]),skills:z.array(skillConfig).default([])})
+export const presetSchema=schema.object({skills:managedSkillsSchema.default([]),presets:schema.array(schema.object({id:schema.string().regex(/^[a-zA-Z0-9_-]+$/),name:schema.string().max(200),description:schema.string().max(2000),provider:schema.string(),model:schema.string(),reasoningEffort:schema.string(),prompt:schema.string().max(64000),tools:schema.array(schema.string().min(1)).max(100),outputSchema:schema.record(schema.string(),schema.unknown()).default(DEFAULT_OUTPUT_SCHEMA).superRefine((value,context)=>{try{compileOutputSchema(value)}catch(error){context.addIssue({code:'custom',message:error instanceof Error?error.message:'Invalid output schema'})}})})).max(50)}).refine(v=>new Set(v.presets.map(p=>p.id)).size===v.presets.length,'Duplicate preset id').refine(v=>v.presets.every(p=>!!p.provider===!!p.model),'Provider and model must both be set or both blank')
 declare module '@deepseek-ai/cordis'{interface Context{presetCatalog:PresetCatalog}}
 export default class PresetCatalog extends Service{
- static inject=['agentPresets','settings']
+ static inject=['agentPresets','settings','skills','agents']
  static Config=z.object({settings:SettingsSchema.volatile()})
  private disposers=new Map<string,{json:string;dispose:()=>Promise<void>}>()
  private pending=Promise.resolve()
  readonly diagnostics=new Diagnostics()
  statuses:Record<string,string>={}
  private closed=false
+ private managedSkills:ManagedSkills
  constructor(ctx:Context,private config:{settings:Volatile<PresetSettings>}){
   super(ctx,'presetCatalog')
+  this.managedSkills=new ManagedSkills(ctx)
+  readApi(ctx,'/presets-api/skills',()=>this.withSkillScope(scope=>ctx.skills.snapshot({scope,cwd:process.cwd(),signal:AbortSignal.timeout(10000)})))
+  readApi(ctx,'/presets-api/skill',async req=>{const name=new URL(req.url??'/','http://localhost').searchParams.get('name');if(!name||!schema.string().max(64).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).safeParse(name).success)throw new ApiError(400,'Invalid skill name');const skill=await this.withSkillScope(scope=>ctx.skills.get(name,{scope,cwd:process.cwd(),signal:AbortSignal.timeout(10000)}));if(!skill)throw new ApiError(404,'Skill not found');return skill})
   readApi(ctx,'/presets-api/output-schema',()=>({default:DEFAULT_OUTPUT_SCHEMA,review:REVIEW_OUTPUT_SCHEMA}))
   ctx.inject(['sessionController'],child=>readApi(child,'/presets-api/models',()=>child.sessionController.modelCatalog()))
   ctx.inject(['tools','agents'],child=>readApi(child,'/presets-api/tools',()=>this.toolCatalog(child)))
-  settingsApi(ctx,{namespace:'agent-presets',path:'/presets-api/settings',schema:presetSchema,settings:config.settings,apply:()=>this.applySettings(),status:()=>this.statuses,debug:()=>({status:this.statuses,events:this.diagnostics.snapshot()})})
+  settingsApi(ctx,{namespace:'agent-presets',path:'/presets-api/settings',schema:presetSchema,settings:config.settings,validate:async(next,previous)=>{if(JSON.stringify(next.skills)!==JSON.stringify(previous.skills??[]))await this.validateSkills(next.skills)},preserve:(value,previous)=>({...value as object,skills:(value as PresetSettings).skills??previous.skills??[]}),apply:()=>this.applySettings(),status:()=>this.statuses,debug:()=>({status:this.statuses,events:this.diagnostics.snapshot()})})
   ctx.on('settings/document-updated',()=>{void this.applySettings().catch(()=>{})})
-  ctx.effect(()=>async()=>{this.closed=true;await this.pending;for(const value of this.disposers.values())await value.dispose();this.disposers.clear()})
+  ctx.effect(()=>async()=>{this.closed=true;await this.pending;this.managedSkills.dispose();for(const value of this.disposers.values())await value.dispose();this.disposers.clear()})
   void this.applySettings().catch(()=>{})
  }
  private catalogPending?:Promise<{tools:CatalogTool[];groups:ReturnType<typeof groupTools>}>
@@ -57,6 +64,7 @@ export default class PresetCatalog extends Service{
   this.pending=this.pending.catch(()=>{}).then(async()=>{
    if(this.closed)return
    const settings=presetSchema.parse(this.config.settings.get())
+   this.managedSkills.apply(settings.skills)
    const presets=settings.presets
    const ids=new Set(presets.map(p=>p.id))
    for(const [id,value] of this.disposers)if(!ids.has(id)){await value.dispose();this.disposers.delete(id);delete this.statuses[id]}
@@ -78,6 +86,15 @@ export default class PresetCatalog extends Service{
    }
   });return this.pending
  }
+ private async withSkillScope<T>(read:(scope?:object)=>Promise<T>):Promise<T>{
+  await this.pending
+  const roster=await this.ctx.agentPresets.list(),preset=roster.find(p=>p.id==='standard'&&!p.broken)??roster.find(p=>!p.broken)
+  if(!preset)return read()
+  // Inspect the standing Agent scope without creating a conversation or executing a model.
+  const handle=await this.ctx.agents.create({sessionId:SessionId('skill-catalog-'+randomUUID()),meta:{cwd:process.cwd(),origin:'subagent'},setup:async agentCtx=>{await this.ctx.agentPresets.mount(agentCtx,preset.id)}})
+  try{return await read(handle.agent)}finally{await handle.dispose()}
+ }
+ async validateSkills(skills:ManagedSkill[]){const catalog=await this.withSkillScope(scope=>this.ctx.skills.list({scope,cwd:process.cwd(),signal:AbortSignal.timeout(10000)}));await this.managedSkills.validate(skills,catalog)}
  async refresh(){await this.applySettings()}
  async resolve(id:string):Promise<Preset>{
   await this.pending

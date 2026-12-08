@@ -11,6 +11,8 @@ First-visit tests cover one-time setup, preserving explicit deep links, direct s
 
 Turn grouping tests cover real boundaries, outcomes, partial-page merging, deduplication, empty failed turns, and compact previews.
 
+Skill tests cover names, duplicate definitions, Markdown preservation, registry lifecycle, provider collisions, authenticated catalog/body reads, stale revisions, and preserving skills through preset edits and wizard saves.
+
 Run tracing tests cover active/completed/cancelled/expired execution, search, pagination, cached replay, and additive indexing of historical result sessions. The real MQ/DSH fixture checks authenticated history reads without model activation.
 
 Unit tests cover nested envelopes, optional metadata, producer attribution, intact business objects, TTL, conflicting idempotency keys, duplicate delivery, worker failures, publisher confirms, mandatory returns, and ACK/NACK behavior.

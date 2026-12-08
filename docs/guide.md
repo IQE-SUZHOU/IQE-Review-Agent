@@ -55,3 +55,13 @@ The list and newest history refresh automatically. Use **Load earlier messages**
 Runs are retained in the configured state directory alongside results. Changing that directory selects a different run index. Completed historical results are indexed on the first upgrade without replaying commands; unavailable historical preset/queue metadata is not invented, and their timestamps reflect result persistence. Newly received commands record a run before execution, including interrupted attempts. Duplicate deliveries reuse the original saved session instead of creating a new execution. Expired commands that never execute have no session.
 
 Run status describes execution, not confirmed MQ delivery. Publisher confirmation and input ACK events remain in Debug. About is pinned to the navigation footer, including collapsed and mobile navigation. The desktop sidebar collapse button sits beside About; when collapsed it remains below the About icon.
+
+## Skills
+
+Open **Agents -> Skills**. The Managed skills section owns instance-local definitions: a unique lowercase kebab-case name, routing description, Markdown instructions, enable switch, and model/user invocation controls. Use **Add skill**, then **Save skill**; edit an existing row to change its instructions. Names are fixed after creation. Disabling or removing a managed entry unregisters it without deleting files. Instructions already loaded into a conversation remain in its history.
+
+The available DSH catalog is read-only and shows source, provider, invocation controls, and full instruction previews for the launcher workspace and a temporary idle Agent scope. Project-specific session directories may discover additional skills. Managed entries cannot overwrite an existing skill from another provider. Discovery failures are displayed and can be retried with Refresh.
+
+For MQ use, open **Agents -> Agent Presets -> Edit -> Configure tools** and allow `skill`. The mandatory `report_result` tool remains independent. Skills are instructions, not executable tool grants, and managed Markdown bodies have no implicit filesystem resource directory.
+
+Saving uses the revision captured when the editor opens. Concurrent edits return a conflict instead of replacing newer settings. Preset edits and the configuration wizard preserve managed skill definitions. Runtime definitions are stored in the ignored profile; never commit credentials or private instructions.

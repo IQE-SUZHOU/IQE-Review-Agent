@@ -2,7 +2,7 @@ import {createServer as createHttpServer,request as upstreamRequest} from 'node:
 import {createServer as createHttpsServer} from 'node:https'
 import {readFile} from 'node:fs/promises'
 import {resolve,sep,extname} from 'node:path'
-const routes=new Set(['/','/setup','/runs','/roles','/presets','/settings','/debug','/about'])
+const routes=new Set(['/','/setup','/runs','/roles','/presets','/skills','/settings','/debug','/about'])
 const api=/^\/(?:gateway-api|mq-api|presets-api|interpreter-api|api)(?:\/|$)/
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.woff2':'font/woff2','.png':'image/png','.ico':'image/x-icon'}
 export function createGatewayServer({backendPort,webRoot,tls,secureCookies=false}){

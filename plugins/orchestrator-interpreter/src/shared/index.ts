@@ -18,7 +18,7 @@ export class Diagnostics {
  snapshot(){return structuredClone(this.events)}
 }
 export function errorDetails(error:unknown){return error instanceof Error?{name:error.name,message:error.message,stack:error.stack}:String(error)}
-export function settingsApi<T>(ctx:Context,options:{namespace:string;path:string;schema:z.ZodType<T>;settings:Volatile<T>;apply:()=>Promise<void>;status:()=>unknown;debug?:()=>unknown;preserve?:(next:unknown,previous:T)=>unknown}){
+export function settingsApi<T>(ctx:Context,options:{namespace:string;path:string;schema:z.ZodType<T>;settings:Volatile<T>;apply:()=>Promise<void>;validate?:(next:T,previous:T)=>Promise<void>;status:()=>unknown;debug?:()=>unknown;preserve?:(next:unknown,previous:T)=>unknown}){
  ctx.inject(['settings','webServer','connection'],web=>{
   web.effect(()=>web.settings.configure({auto:false},ctx.fiber))
   const section=()=>web.settings.describe({redactSecrets:true}).find(s=>s.ns===options.namespace||s.ns.endsWith(':'+options.namespace))
@@ -37,12 +37,13 @@ export function settingsApi<T>(ctx:Context,options:{namespace:string;path:string
     const request=JSON.parse(body)
     if(!Number.isInteger(request.revision))throw new Error('Missing settings revision')
     const next=options.schema.parse(options.preserve?options.preserve(request.value,options.settings.get() as T):request.value)
+    await options.validate?.(next,options.settings.get() as T)
     await web.settings.mutate(descriptor.ns,[{op:'set',path:['settings'],value:next}],request.revision)
     await options.apply()
     res.end(JSON.stringify(view()))
    }catch(error){
     const conflict=error&&typeof error==='object'&&'code' in error&&error.code==='SETTINGS_CONFLICT'
-    res.writeHead(conflict?409:400);res.end(JSON.stringify({error:conflict?'Settings changed elsewhere; reload first.':error instanceof z.ZodError?error.issues.map(i=>`${i.path.join('.')}: ${i.message}`).join('\n'):'Could not apply settings. Check status and diagnostic details.'}))
+    res.writeHead(conflict?409:400);res.end(JSON.stringify({error:conflict?'Settings changed elsewhere; reload first.':error instanceof ApiError?error.message:error instanceof z.ZodError?error.issues.map(i=>`${i.path.join('.')}: ${i.message}`).join('\n'):'Could not apply settings. Check status and diagnostic details.'}))
    }
   }}))
   if(options.debug)web.effect(()=>web.webServer.register({kind:'exact',path:options.path+'/debug',handler:async(req,res)=>{

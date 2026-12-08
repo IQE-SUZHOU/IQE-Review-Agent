@@ -38,3 +38,9 @@ Settings and Debug endpoints use DSH local authentication. Configuration revisio
 The DSH sidebar includes the original native **LAI Gateway** configuration page. It is separate from the Arco Dashboard and configuration wizard, and both interfaces share authenticated settings APIs. The native client is shipped in the plugin; `app/reviewer-web` remains removed.
 
 The Arco **Runs** page links persisted MQ task identifiers to DSH sessions and displays read-only conversation history grouped by real DSH turns, with collapsible status/count headers and compact event previews. Execution traces survive restarts, and cached result replay keeps the original session link. Existing result links are indexed during the additive database upgrade.
+
+## Managed skills
+
+**Agents -> Skills** manages instance-local Markdown definitions and previews the DSH registry. Internal `src/presets/skills.ts` uses public `skills.register/list/get` APIs and releases owned registrations on disable, removal, or disposal. Definitions are persisted in the `agent-presets` settings document alongside presets, with revision protection and provider-name collision checks. No installed framework or external skill files are edited.
+
+MQ presets must explicitly allow the `skill` tool. Catalog and content reads are authenticated at `/presets-api/skills` and `/presets-api/skill?name=<name>`. Registry discovery uses an idle standard Agent scope in the launcher workspace without creating a conversation or calling a model; model execution uses the worker's own workspace context.

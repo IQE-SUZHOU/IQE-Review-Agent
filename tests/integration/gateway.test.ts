@@ -23,7 +23,7 @@ test('gateway serves its app and proxies authenticated DSH HTTP and WebSocket tr
  })
  backend.listen(0,'127.0.0.1');await once(backend,'listening');const gateway=createGatewayServer({backendPort:(backend.address() as {port:number}).port,webRoot:root});gateway.server.listen(0,'127.0.0.1');await once(gateway.server,'listening');const origin='http://127.0.0.1:'+gateway.server.address().port
  try{
-  for(const route of ['/','/setup','/runs','/roles','/presets','/settings','/debug','/about'])assert.match(await (await fetch(origin+route)).text(),/LAI Gateway/)
+  for(const route of ['/','/setup','/runs','/roles','/presets','/skills','/settings','/debug','/about'])assert.match(await (await fetch(origin+route)).text(),/LAI Gateway/)
   assert.equal((await fetch(origin+'/gateway-assets/app.js')).headers.get('content-type'),'text/javascript; charset=utf-8')
   assert.equal((await fetch(origin+'/%2e%2e%2fsecret.txt')).status,404);assert.equal((await fetch(origin+'/unknown')).status,404)
   const mount=await fetch(origin+'/dsh?x=1',{redirect:'manual'});assert.equal(mount.status,308);assert.equal(mount.headers.get('location'),'/dsh/?x=1')

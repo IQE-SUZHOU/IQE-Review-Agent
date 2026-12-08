@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0 - 2026-12-08
+
+- Add Agents -> Skills with managed Markdown creation, editing, enable/disable, removal, and read-only DSH catalog previews.
+- Persist skill definitions with revisioned preset settings and register them through public DSH APIs.
+- Reject provider-name collisions and preserve skills across preset edits and guided setup.
+- Keep skill loader permissions explicit in each Agent Preset.
+- Keep skill descriptions on one line and show full text in hover/focus tooltips.
+
 ## 0.7.5 - 2026-12-08
 
 - Move the sidebar collapse control beside About in the navigation footer.

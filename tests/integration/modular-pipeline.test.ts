@@ -70,6 +70,14 @@ test('MQ subscription → fixed preset → confirmed result',{skip:!process.env.
   assert.match(await (await fetch('http://127.0.0.1:3094/',{headers})).text(),/LAI Gateway/)
   const post=async(path:string,value:unknown,origin='http://127.0.0.1:3094')=>fetch('http://127.0.0.1:3094'+path,{method:'POST',headers:{...headers,origin,'content-type':'application/json','x-iqe-config':'1'},body:JSON.stringify(value)})
   const views=async()=>({mq:await get('/mq-api/settings'),presets:await get('/presets-api/settings'),processor:await get('/interpreter-api/settings')})
+  assert.equal((await fetch('http://127.0.0.1:3094/presets-api/skills')).status,401)
+  const skillBefore=await get('/presets-api/settings'),skill={name:'fixture-review-skill',description:'Inspect fixture review evidence',content:'Check every fixture claim and explain missing evidence.',enabled:true,modelInvocable:true,userInvocable:false}
+  const skillSettings={...skillBefore.value,skills:[skill]}
+  const skillSave=await post('/presets-api/settings',{revision:skillBefore.revision,value:skillSettings});assert.equal(skillSave.status,200,await skillSave.text())
+  const skillCatalog=await get('/presets-api/skills');assert(skillCatalog.skills.some((item:any)=>item.name===skill.name&&item.provider==='lai-gateway'));const skillBody=await get('/presets-api/skill?name='+skill.name);assert.equal(skillBody.content,skill.content);assert.equal(skillBody.invocation.userInvocable,false)
+  assert.equal((await post('/presets-api/settings',{revision:skillBefore.revision,value:skillSettings})).status,409)
+  const savedSkill=await get('/presets-api/settings');const changedSkill={...skill,content:'Updated fixture instructions.'};assert.equal((await post('/presets-api/settings',{revision:savedSkill.revision,value:{...savedSkill.value,skills:[changedSkill]}})).status,200);assert.equal((await get('/presets-api/skill?name='+skill.name)).content,changedSkill.content)
+  const editBefore=await get('/presets-api/settings');assert.equal((await post('/presets-api/settings',{revision:editBefore.revision,value:{presets:editBefore.value.presets}})).status,200);assert.equal((await get('/presets-api/settings')).value.skills.length,1,'Saving presets without a skills field preserves managed definitions')
   const before=await views(),wizardPreset=preset('fixture-wizard','WIZARD_PRESET_MARKER'),wizardRole={...route('wizard','unused',wizardPreset.id,'orchestrator_v1'),subscription:'wizard',queue:name+'.wizard',enabled:false}
   const setup={mq:{revision:before.mq.revision,value:before.mq.value},presets:{revision:before.presets.revision,value:{presets:[...before.presets.value.presets,wizardPreset]}},processor:{revision:before.processor.revision,value:{...before.processor.value,routes:[...before.processor.value.routes,wizardRole]}},roleId:'wizard'}
   assert.equal((await post('/gateway-api/connection-test',{},'http://untrusted.invalid')).status,403)
@@ -81,11 +89,14 @@ test('MQ subscription → fixed preset → confirmed result',{skip:!process.env.
   assert((await get('/presets-api/settings')).value.presets.some((p:any)=>p.id===wizardPreset.id))
   assert((await get('/interpreter-api/settings')).value.routes.some((r:any)=>r.id==='wizard'&&!r.enabled))
   assert.equal((await post('/gateway-api/setup',setup)).status,409)
+  assert.equal((await get('/presets-api/skill?name='+skill.name)).content,changedSkill.content,'Wizard preserves managed skills')
   const stable=await views(),badRole={...wizardRole,id:'rollback',subscription:'rollback',enabled:true,username:'',password:''}
   const rollback={mq:{revision:stable.mq.revision,value:stable.mq.value},presets:{revision:stable.presets.revision,value:stable.presets.value},processor:{revision:stable.processor.revision,value:{...stable.processor.value,routes:[...stable.processor.value.routes,badRole]}},roleId:'rollback'}
   assert.equal((await post('/gateway-api/setup',rollback)).status,400)
   const restored=await views();for(const key of ['mq','presets','processor'] as const)assert.deepEqual(restored[key].value,stable[key].value)
   assert.equal(restored.processor.status,'Ready')
+  const disableSkill=await get('/presets-api/settings');assert.equal((await post('/presets-api/settings',{revision:disableSkill.revision,value:{...disableSkill.value,skills:[{...changedSkill,enabled:false}]}})).status,200);assert(!(await get('/presets-api/skills')).skills.some((item:any)=>item.name===skill.name));assert.equal((await fetch('http://127.0.0.1:3094/presets-api/skill?name='+skill.name,{headers})).status,404)
+  const removeSkill=await get('/presets-api/settings');assert.equal((await post('/presets-api/settings',{revision:removeSkill.revision,value:{...removeSkill.value,skills:[]}})).status,200)
   console.log('Verified real DSH managed presets, fixed queue-to-preset bindings, intact JSON, deduplication, authenticated APIs and secret-preserving saves.')
  }catch(error){console.error(log.replace(/token=[^\s]+/g,'token=[redacted]'));throw error}
  finally{
