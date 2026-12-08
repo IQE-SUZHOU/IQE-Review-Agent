@@ -16,6 +16,7 @@
 - Keep the Arco shell in `app/gateway-web/src/layout`, route definitions and navigation behavior in `src/router`, and page content in `src/pages`. The navbar and sidebar are fixed; only the content viewport scrolls.
 - Build pages from shared layout, form, dialog, status, and selection components. Keep consistent dimensions and spacing. Tool selection uses grouped, wrapping grids; Debug is an inline page and About is last in navigation.
 - Keep Runs as chronological conversation history, not a DAG. Persist MQ task-to-session links and use passive public DSH history APIs without resuming agents.
+- Hide the setup wizard from navigation. Show it once on the first authenticated Dashboard visit per browser, and keep a manual entry in About.
 - Pin About to the bottom of desktop and mobile navigation.
 - Show MQ readiness beside each role name, using actual transport subscription state rather than configuration readiness. Poll status without replacing unsaved form drafts. Keep Add role and Add preset controls above their lists.
 - Each subscription maps to one fixed preset. Pass complete JSON input through; do not introduce message matchers, regex routing, mode-based dispatch, or field mapping without an explicit request.

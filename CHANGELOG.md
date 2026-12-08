@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.4 - 2026-12-08
+
+- Hide the configuration wizard from navigation and open it from About.
+- Automatically show setup on the first authenticated Dashboard visit in each browser, then remember that it was shown.
+- Preserve explicit deep links and allow returning to Dashboard without completing setup.
+
 ## 0.7.3 - 2026-12-08
 
 - Group Agent roles and Agent Presets under the Agents submenu on desktop and mobile.

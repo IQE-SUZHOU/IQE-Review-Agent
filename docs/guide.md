@@ -2,6 +2,8 @@
 
 Run `npm start -- --no-open` to launch the isolated `iqe-reviewer` profile. Use `--port 3083` to select another port. Open the authenticated **LAI Gateway** launch URL. Dashboard is `/`, the configuration wizard is `/setup`, and native DSH is `/dsh/`.
 
+On the first authenticated Dashboard visit in a browser, the wizard opens automatically. This is remembered in local browser storage; subsequent visits keep the wizard hidden from navigation. Open it again from **About -> Open configuration wizard**. Explicit run and configuration deep links are preserved, and **Back to Dashboard** exits setup without saving.
+
 The wizard guides you through the broker, Agent Preset, queues, and final review. It preserves existing entries and blank credentials. Activation checks the existing receive queue; saving as disabled skips connection checks. Shared broker changes affect existing roles. Stale revisions are rejected rather than overwriting newer edits.
 
 Use `--public-url https://gateway.example.com` to advertise a public origin. Keep the URL at the origin root; the launcher mounts DSH automatically. For built-in HTTPS, pass both `--tls-cert` and `--tls-key`. The DSH backend listens only on a private loopback port.

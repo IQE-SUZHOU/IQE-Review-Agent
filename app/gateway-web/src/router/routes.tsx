@@ -5,16 +5,16 @@ import {Wizard} from '../pages/wizard'
 import {Presets,Roles,Settings} from '../pages/configuration'
 import {Runs} from '../pages/runs'
 import {About,Debug} from '../pages/insights'
-export type Navigate=(path:string)=>void
-interface Route{path:string;label:string;icon:ReactNode;footer?:boolean;group?:'agents';render:(navigate:Navigate)=>ReactNode}
+export type Navigate=(path:string,options?:{replace?:boolean})=>void
+interface Route{path:string;label:string;icon:ReactNode;footer?:boolean;hidden?:boolean;group?:'agents';render:(navigate:Navigate)=>ReactNode}
 export const navigationGroups={agents:{label:'Agents',icon:<IconRobot/>}}
 export const routes:Route[]=[
  {path:'/',label:'Dashboard',icon:<IconDashboard/>,render:navigate=><Dashboard navigate={navigate}/>},
  {path:'/runs',label:'Runs',icon:<IconHistory/>,render:()=> <Runs/>},
- {path:'/setup',label:'Configuration wizard',icon:<IconApps/>,render:navigate=><Wizard navigate={navigate}/>},
+ {path:'/setup',label:'Configuration wizard',hidden:true,icon:<IconApps/>,render:navigate=><Wizard navigate={navigate}/>},
  {path:'/roles',label:'Agent roles',group:'agents',icon:<IconSwap/>,render:navigate=><Roles navigate={navigate}/>},
  {path:'/presets',label:'Agent Presets',group:'agents',icon:<IconRobot/>,render:()=> <Presets/>},
  {path:'/settings',label:'Connection settings',icon:<IconSettings/>,render:()=> <Settings/>},
  {path:'/debug',label:'Debug',icon:<IconBug/>,render:()=> <Debug/>},
- {path:'/about',label:'About',icon:<IconInfoCircle/>,footer:true,render:()=> <About/>},
+ {path:'/about',label:'About',icon:<IconInfoCircle/>,footer:true,render:navigate=> <About navigate={navigate}/>},
 ]

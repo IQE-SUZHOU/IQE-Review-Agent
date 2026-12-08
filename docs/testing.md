@@ -7,6 +7,8 @@ npm run typecheck
 npm test
 ```
 
+First-visit tests cover one-time setup, preserving explicit deep links, direct setup visits, and unavailable browser storage.
+
 Turn grouping tests cover real boundaries, outcomes, partial-page merging, deduplication, empty failed turns, and compact previews.
 
 Run tracing tests cover active/completed/cancelled/expired execution, search, pagination, cached replay, and additive indexing of historical result sessions. The real MQ/DSH fixture checks authenticated history reads without model activation.

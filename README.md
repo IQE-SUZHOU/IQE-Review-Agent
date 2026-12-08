@@ -15,13 +15,15 @@ Open the **LAI Gateway** authenticated launch URL printed by the launcher. The d
 
 - **Dashboard** (`/`): live connection status and recent events.
 - **Runs** (`/runs`): search task, subtask, message, correlation, session, or idempotency IDs and read chronological input, assistant replies, and tool activity grouped into collapsible turns with status and event counts.
-- **Configuration wizard** (`/setup`): connect a broker, select or create a preset, configure queues, and review before applying.
+- **Configuration wizard** (`/setup`, opened from About): connect a broker, select or create a preset, configure queues, and review before applying.
 - **Agents → Agent roles / Agent Presets** and **Connection settings**: manage existing configuration through shared Arco Design forms and dialogs.
 - **Debug**: inspect raw messages, errors, results, and acknowledgement events inline.
 - **About**: actual package and runtime versions; last in navigation.
 - **DSH** (`/dsh/`): native conversations, workspaces, and sessions.
 
 Use the header appearance button to switch light/dark mode and the navigation button to collapse the desktop sidebar. Both choices persist locally. Dark mode uses the default Arco Design palette. The application reuses the LAI Superagent logo.
+
+The first authenticated Dashboard visit in a browser opens the wizard automatically. Later visits open Dashboard; use About to reopen setup. The wizard is hidden from the navigation menu.
 
 New deployments start with MQ processing disabled. Queue topology and broker permissions must be provisioned by the orchestrator or broker administrator.
 

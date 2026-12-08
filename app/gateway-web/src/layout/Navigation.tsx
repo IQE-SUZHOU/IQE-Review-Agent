@@ -5,7 +5,7 @@ export function Navigation({path,navigate,compact=false,footer=false}:{path:stri
  const activeGroup=routes.find(item=>item.path===path)?.group
  const [openKeys,setOpenKeys]=useState<string[]>(()=>activeGroup?[activeGroup]:[])
  useEffect(()=>{if(activeGroup)setOpenKeys(keys=>keys.includes(activeGroup)?keys:[...keys,activeGroup])},[activeGroup])
- const items=routes.filter(item=>!!item.footer===footer)
+ const items=routes.filter(item=>!item.hidden&&!!item.footer===footer)
  const link=(item:typeof routes[number])=><Menu.Item key={item.path} renderItemInTooltip={()=>item.label}>{item.icon}<span className="navigation-label">{item.label}</span></Menu.Item>
  return <Menu collapse={compact} selectedKeys={[path]} openKeys={openKeys} onClickSubMenu={(_key,keys)=>setOpenKeys(keys)} onClickMenuItem={navigate}>{items.map(item=>{
   if(!item.group)return link(item)
