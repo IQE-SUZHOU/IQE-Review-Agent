@@ -21,3 +21,7 @@
 .mobile-menu{display:none!important}
 @media(max-width:1050px){.gateway-content{padding:24px}}
 @media(max-width:800px){.gateway-layout,.gateway-layout.sidebar-collapsed{--sidebar-width:0px;--header-height:64px}.gateway-sidebar{display:none}.desktop-menu{display:none!important}.mobile-menu{display:inline-flex!important}.gateway-header{padding:0 16px}.gateway-content{padding:20px 16px}.header-title{display:none}}
+
+.gateway-sidebar .arco-menu-inline-header,.gateway-sidebar .arco-menu-pop-header{border-radius:6px;margin-bottom:6px}
+.sidebar-collapsed .gateway-sidebar .arco-menu-pop-header,.sidebar-collapsed .gateway-sidebar .arco-menu-inline-header{display:flex;align-items:center;justify-content:center;width:40px;height:40px;line-height:40px;padding:0;margin:0 0 8px;border-radius:8px}
+.sidebar-collapsed .gateway-sidebar .arco-menu-pop-header .arco-icon,.sidebar-collapsed .gateway-sidebar .arco-menu-inline-header .arco-icon{width:20px;height:20px;margin:0!important;flex-shrink:0}

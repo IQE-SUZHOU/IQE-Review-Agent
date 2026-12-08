@@ -16,7 +16,7 @@ Open the **LAI Gateway** authenticated launch URL printed by the launcher. The d
 - **Dashboard** (`/`): live connection status and recent events.
 - **Runs** (`/runs`): search task, subtask, message, correlation, session, or idempotency IDs and read chronological input, assistant replies, and tool activity grouped into collapsible turns with status and event counts.
 - **Configuration wizard** (`/setup`): connect a broker, select or create a preset, configure queues, and review before applying.
-- **Agent Roles**, **Agent Presets**, and **Settings**: manage existing configuration through shared Arco Design forms and dialogs.
+- **Agents → Agent roles / Agent Presets** and **Connection settings**: manage existing configuration through shared Arco Design forms and dialogs.
 - **Debug**: inspect raw messages, errors, results, and acknowledgement events inline.
 - **About**: actual package and runtime versions; last in navigation.
 - **DSH** (`/dsh/`): native conversations, workspaces, and sessions.

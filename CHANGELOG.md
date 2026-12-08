@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.3 - 2026-12-08
+
+- Group Agent roles and Agent Presets under the Agents submenu on desktop and mobile.
+- Open the active agent section automatically and retain compact sidebar popup navigation.
+
 ## 0.7.2 - 2026-12-08
 
 - Restore the default Arco Design dark palette and remove custom surface color overrides.
