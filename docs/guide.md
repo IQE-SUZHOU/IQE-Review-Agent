@@ -42,7 +42,7 @@ Runtime profiles, credentials, sessions, workspaces, results, and audits are sto
 
 ## Runs and conversation history
 
-Open **Runs** (`/runs`) in the Arco application. Search task IDs, subtask IDs, step IDs, message IDs, correlation IDs, idempotency keys, session IDs, role names, or preset IDs. Select an execution to see its identifiers and normal chronological conversation: input, assistant replies, and expandable tool arguments/results. No DAG is used.
+Open **Runs** (`/runs`) in the Arco application. Search task IDs, subtask IDs, step IDs, message IDs, correlation IDs, idempotency keys, session IDs, role names, or preset IDs. Select an execution to see its identifiers and normal chronological conversation: input, assistant replies, and expandable tool arguments/results. Turns are grouped into collapsible sections with their real end status and visible event count. The first turn and active turn open by default; manual expansion choices survive live refresh. Each event shows a compact preview and timestamp; expand it to read the complete message or formatted JSON. No DAG is used.
 
 The list and newest history refresh automatically. Use **Load earlier messages** for older pages. A selected run has a shareable `/runs?run=<run-id>` URL; authentication is still required. History is read passively through the DSH session controller and never resumes a model. A missing or removed session is reported explicitly.
 

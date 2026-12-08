@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.1 - 2026-12-08
+
+- Use a pure black canvas and near-black surfaces, with blue reserved for navigation selection and actions.
+- Group Runs conversation history into collapsible turns with real execution outcomes and event counts.
+- Show compact event previews and timestamps with expandable full message/tool content.
+- Merge older history pages into existing turns while preserving failed, interrupted, and partial turns.
+
 ## 0.7.0 - 2026-12-07
 
 - Add searchable MQ execution runs with durable task, subtask, message, and session links.

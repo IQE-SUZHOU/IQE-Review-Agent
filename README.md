@@ -14,14 +14,14 @@ npm start -- --no-open
 Open the **LAI Gateway** authenticated launch URL printed by the launcher. The default address is `http://127.0.0.1:3080/`.
 
 - **Dashboard** (`/`): live connection status and recent events.
-- **Runs** (`/runs`): search task, subtask, message, correlation, session, or idempotency IDs and read chronological input, assistant replies, and tool activity.
+- **Runs** (`/runs`): search task, subtask, message, correlation, session, or idempotency IDs and read chronological input, assistant replies, and tool activity grouped into collapsible turns with status and event counts.
 - **Configuration wizard** (`/setup`): connect a broker, select or create a preset, configure queues, and review before applying.
 - **Agent Roles**, **Agent Presets**, and **Settings**: manage existing configuration through shared Arco Design forms and dialogs.
 - **Debug**: inspect raw messages, errors, results, and acknowledgement events inline.
 - **About**: actual package and runtime versions; last in navigation.
 - **DSH** (`/dsh/`): native conversations, workspaces, and sessions.
 
-Use the header appearance button to switch light/dark mode and the navigation button to collapse the desktop sidebar. Both choices persist locally. The application reuses the LAI Superagent logo.
+Use the header appearance button to switch light/dark mode and the navigation button to collapse the desktop sidebar. Both choices persist locally. Dark mode uses a pure black canvas with near-black navigation, cards, dialogs, and inputs. The application reuses the LAI Superagent logo.
 
 New deployments start with MQ processing disabled. Queue topology and broker permissions must be provisioned by the orchestrator or broker administrator.
 
