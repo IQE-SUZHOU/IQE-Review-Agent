@@ -54,4 +54,4 @@ The list and newest history refresh automatically. Use **Load earlier messages**
 
 Runs are retained in the configured state directory alongside results. Changing that directory selects a different run index. Completed historical results are indexed on the first upgrade without replaying commands; unavailable historical preset/queue metadata is not invented, and their timestamps reflect result persistence. Newly received commands record a run before execution, including interrupted attempts. Duplicate deliveries reuse the original saved session instead of creating a new execution. Expired commands that never execute have no session.
 
-Run status describes execution, not confirmed MQ delivery. Publisher confirmation and input ACK events remain in Debug. About is pinned to the navigation footer, including collapsed and mobile navigation.
+Run status describes execution, not confirmed MQ delivery. Publisher confirmation and input ACK events remain in Debug. About is pinned to the navigation footer, including collapsed and mobile navigation. The desktop sidebar collapse button sits beside About; when collapsed it remains below the About icon.

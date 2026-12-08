@@ -21,7 +21,7 @@ Open the **LAI Gateway** authenticated launch URL printed by the launcher. The d
 - **About**: actual package and runtime versions; last in navigation.
 - **DSH** (`/dsh/`): native conversations, workspaces, and sessions.
 
-Use the header appearance button to switch light/dark mode and the navigation button to collapse the desktop sidebar. Both choices persist locally. Dark mode uses the default Arco Design palette. The application reuses the LAI Superagent logo.
+Use the header appearance button to switch light/dark mode and the button beside About to collapse the desktop sidebar. Both choices persist locally. Dark mode uses the default Arco Design palette. The application reuses the LAI Superagent logo.
 
 The first authenticated Dashboard visit in a browser opens the wizard automatically. Later visits open Dashboard; use About to reopen setup. The wizard is hidden from the navigation menu.
 

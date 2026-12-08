@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.5 - 2026-12-08
+
+- Move the sidebar collapse control beside About in the navigation footer.
+- Remove the desktop header toggle and Agent workspace label.
+
 ## 0.7.4 - 2026-12-08
 
 - Hide the configuration wizard from navigation and open it from About.
