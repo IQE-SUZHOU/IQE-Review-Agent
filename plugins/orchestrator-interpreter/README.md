@@ -44,3 +44,11 @@ The Arco **Runs** page links persisted MQ task identifiers to DSH sessions and d
 **Agents -> Skills** manages instance-local Markdown definitions and previews the DSH registry. Internal `src/presets/skills.ts` uses public `skills.register/list/get` APIs and releases owned registrations on disable, removal, or disposal. Definitions are persisted in the `agent-presets` settings document alongside presets, with revision protection and provider-name collision checks. No installed framework or external skill files are edited.
 
 MQ presets must explicitly allow the `skill` tool. Catalog and content reads are authenticated at `/presets-api/skills` and `/presets-api/skill?name=<name>`. Registry discovery uses an idle standard Agent scope in the launcher workspace without creating a conversation or calling a model; model execution uses the worker's own workspace context.
+
+## Provider settings
+
+The Arco **Settings -> Model Providers** page uses `src/shared/model-providers.ts` to expose authenticated provider directory, edit, and discovery APIs. DSH owns provider validation and live updates. API keys are stored separately through public credential APIs and never returned by these endpoints; blank inputs preserve existing authentication. The editor preserves unrelated provider fields and uses namespace revisions to reject stale writes.
+
+- `GET /gateway-api/model-providers`: provider form metadata and credential presence.
+- `POST /gateway-api/model-provider`: configure an installed provider or add a custom pi-ai route.
+- `POST /gateway-api/model-provider/discover`: interrogate draft model metadata without inference.

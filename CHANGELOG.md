@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0 - 2026-12-08
+
+- Group Connection settings and Model Providers under the Settings submenu.
+- Add provider configuration for custom APIs and installed providers, with protocol, endpoint, model discovery, token limits, and image-input settings.
+- Store API keys through the DSH credential service, preserve blank keys and advanced profile fields, and reject stale updates.
+- Make saved providers available to the existing Agent Preset model catalog.
+
 ## 0.8.0 - 2026-12-08
 
 - Add Agents -> Skills with managed Markdown creation, editing, enable/disable, removal, and read-only DSH catalog previews.

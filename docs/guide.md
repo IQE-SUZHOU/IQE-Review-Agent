@@ -12,6 +12,8 @@ The **LAI Gateway** entry in the DSH sidebar opens the original native tabbed co
 
 ## MQ Transport
 
+Open **Settings -> Connection settings** in the Arco application.
+
 Configure the shared broker host, port, vhost, username, password, and TLS. Enter the host without a protocol prefix. The default vhost is `ci`. TLS commonly uses port 5671 and system certificate verification.
 
 The plugin consumes existing queues and never creates exchanges, queues, or bindings. The orchestrator or broker administrator owns topology, permissions, and dead-letter policies.
@@ -65,3 +67,13 @@ The available DSH catalog is read-only and shows source, provider, invocation co
 For MQ use, open **Agents -> Agent Presets -> Edit -> Configure tools** and allow `skill`. The mandatory `report_result` tool remains independent. Skills are instructions, not executable tool grants, and managed Markdown bodies have no implicit filesystem resource directory.
 
 Saving uses the revision captured when the editor opens. Concurrent edits return a conflict instead of replacing newer settings. Preset edits and the configuration wizard preserve managed skill definitions. Runtime definitions are stored in the ignored profile; never commit credentials or private instructions.
+
+## Model Providers
+
+Open **Settings -> Model Providers** (`/models`). Use **Add provider** to select an installed provider or create a custom API route. Custom routes require a unique lowercase hyphenated ID, HTTP(S) endpoint, protocol, and explicit model IDs. Existing provider IDs remain unchanged. Installed provider catalogs can be inherited; optional model names, token capacities, and image input can also be configured. **Discover models** interrogates the endpoint or its DSH catalog without running inference.
+
+The built-in DeepSeek provider uses the Messages API, with `https://api.deepseek.com/anthropic` as its official endpoint. Configure a separate custom provider for an OpenAI-compatible DeepSeek gateway. Other installed providers retain their native authentication and protocol defaults unless explicitly changed.
+
+API keys are write-only, stored through DSH credentials rather than in the profile or browser storage. A blank field preserves existing authentication. A supplied key gets a dedicated reference for the edited provider, leaving shared environment references unchanged. If saving settings fails, the new credential reference is cleaned up. Source headers and advanced per-model capabilities are retained when editing the supported form fields. Nonempty model-overrides configurations require keeping their catalog or editing the overrides through DSH.
+
+Editors capture the provider namespace revision. A conflict requires closing and reopening the editor rather than overwriting newer settings. Provider edits use the public DSH settings API and take effect live. In an Agent Preset, refresh the model catalog to select newly configured providers and models. The application does not change the deployment default model automatically.

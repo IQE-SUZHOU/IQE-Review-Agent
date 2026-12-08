@@ -6,3 +6,4 @@
 .table-ellipsis{display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .table-ellipsis:focus-visible{outline:2px solid rgb(var(--primary-6));outline-offset:2px;border-radius:3px}
 .full-text-tooltip{max-width:min(440px,70vw);max-height:280px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.provider-model{padding:16px;margin:12px 0;border:1px solid var(--color-border-2);border-radius:8px}

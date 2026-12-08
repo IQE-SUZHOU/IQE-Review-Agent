@@ -1,3 +1,4 @@
+import {registerModelProviders} from './shared/model-providers.js'
 import {registerRuns} from './runs.js'
 import {registerGateway} from './gateway/index.js'
 import {createRequire} from 'node:module'
@@ -33,6 +34,7 @@ export default class OrchestratorInterpreter extends Service{
    const settings=this.config.settings.get(),transport=ctx.mqTransport.transport
    return Object.fromEntries(settings.routes.map(role=>[role.id,{queue:role.queue,subscription:role.subscription,...roleConnectionStatus(role.enabled,settings.enabled,transport.enabled,this.status,transport.states[role.subscription])}]))
   }
+  registerModelProviders(ctx)
   registerRuns(ctx,()=>this.config.settings.get().stateDirectory)
   readApi(ctx,'/interpreter-api/status',()=>({roles:roles()}))
   registerGateway(ctx,{roles,events:()=>[...ctx.mqTransport.transport.diagnostics.snapshot(),...this.diagnostics.snapshot(),...(this.processor?.diagnostics.snapshot()??[])].sort((a,b)=>a.at.localeCompare(b.at)),apply:()=>this.applySettings(),status:()=>this.status,failed:error=>this.diagnostics.add('setup_error',errorDetails(error)),version:createRequire(import.meta.url)('../package.json').version})

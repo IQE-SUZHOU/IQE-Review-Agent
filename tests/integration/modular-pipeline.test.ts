@@ -16,6 +16,7 @@ test('MQ subscription → fixed preset → confirmed result',{skip:!process.env.
  await channel.assertExchange(name,'topic',{durable:false});await channel.assertExchange(results,'topic',{durable:false});await channel.assertQueue(queue,{durable:false});await channel.assertQueue(outQueue,{durable:false});await channel.assertQueue(jsonQueue,{durable:false});await channel.bindQueue(queue,name,'ci.cmd.reviewer.gate2');await channel.bindQueue(jsonQueue,name,'jobs.convert');await channel.bindQueue(outQueue,results,'#')
  let calls=0;const prompts:string[]=[]
  const model=createServer(async(req,res)=>{
+  if(req.method==='GET'&&req.url==='/v1/models'){res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify({data:[{id:'discovered-fixture'}]}));return}
   let text='';for await(const chunk of req)text+=chunk
   const body=JSON.parse(text);calls++;prompts.push(JSON.stringify(body.messages))
   const user=body.messages.find((m:any)=>m.role==='user')
@@ -71,6 +72,20 @@ test('MQ subscription → fixed preset → confirmed result',{skip:!process.env.
   const post=async(path:string,value:unknown,origin='http://127.0.0.1:3094')=>fetch('http://127.0.0.1:3094'+path,{method:'POST',headers:{...headers,origin,'content-type':'application/json','x-iqe-config':'1'},body:JSON.stringify(value)})
   const views=async()=>({mq:await get('/mq-api/settings'),presets:await get('/presets-api/settings'),processor:await get('/interpreter-api/settings')})
   assert.equal((await fetch('http://127.0.0.1:3094/presets-api/skills')).status,401)
+  assert.equal((await fetch('http://127.0.0.1:3094/gateway-api/model-providers')).status,401)
+  const providerBefore=await get('/gateway-api/model-providers');assert(providerBefore.providers.some((item:any)=>item.id==='fixture'));assert(providerBefore.protocols.includes('openai-completions'))
+  const providerKey='fixture-only-provider-key',providerDraft={id:'fixture-managed',revision:providerBefore.customRevision,create:true,displayName:'Fixture managed provider',baseURL:`http://127.0.0.1:${modelPort}/v1`,api:'openai-completions',inheritModels:false,models:[{id:'fixture-managed-model',name:'Managed model',contextWindow:32768,maxTokens:1024,input:['text']}],apiKey:providerKey}
+  assert.equal((await post('/gateway-api/model-provider',{...providerDraft,baseURL:'file:///invalid'})).status,400)
+  assert.equal((await post('/gateway-api/model-provider',{...providerDraft,models:[providerDraft.models[0],providerDraft.models[0]]})).status,400)
+  const discovery=await post('/gateway-api/model-provider/discover',{baseURL:providerDraft.baseURL,api:providerDraft.api,apiKey:providerKey});assert.equal(discovery.status,200,await discovery.clone().text());assert((await discovery.json()).models.some((item:any)=>item.id==='discovered-fixture'))
+  const providerSaved=await post('/gateway-api/model-provider',providerDraft);assert.equal(providerSaved.status,200,await providerSaved.text())
+  const managedProvider:any=await until(async()=>{const view=await get('/gateway-api/model-providers');return view?.providers.find((item:any)=>item.id===providerDraft.id)})
+  assert.equal(managedProvider.credential.configured,true);assert(!JSON.stringify(await get('/gateway-api/model-providers')).includes(providerKey),'Provider credentials are never returned')
+  assert(!String(await readFile(resolve(work,'dsh/profiles/iqe-reviewer/cordis.patch.yml'))).includes(providerKey),'Keys are stored outside the profile')
+  await until(async()=>{const catalog=await get('/presets-api/models');return catalog?.groups.some((group:any)=>group.id===providerDraft.id&&group.models.some((item:any)=>item.id==='fixture-managed-model'))?true:undefined})
+  assert.equal((await post('/gateway-api/model-provider',{...providerDraft,create:false,displayName:'Stale provider'})).status,409)
+  const providerEdited=await post('/gateway-api/model-provider',{...providerDraft,create:false,revision:managedProvider.revision,displayName:'Edited provider',apiKey:''});assert.equal(providerEdited.status,200,await providerEdited.text())
+  const afterProvider=await get('/gateway-api/model-providers'),editedProvider=afterProvider.providers.find((item:any)=>item.id===providerDraft.id);assert.equal(editedProvider.displayName,'Edited provider');assert.equal(editedProvider.credential.configured,true,'Blank keys preserve credentials');assert.equal(calls,4,'Provider configuration and discovery never run model inference')
   const skillBefore=await get('/presets-api/settings'),skill={name:'fixture-review-skill',description:'Inspect fixture review evidence',content:'Check every fixture claim and explain missing evidence.',enabled:true,modelInvocable:true,userInvocable:false}
   const skillSettings={...skillBefore.value,skills:[skill]}
   const skillSave=await post('/presets-api/settings',{revision:skillBefore.revision,value:skillSettings});assert.equal(skillSave.status,200,await skillSave.text())
