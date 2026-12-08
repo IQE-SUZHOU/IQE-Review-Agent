@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.1 - 2026-12-08
+
+- Shorten the connection submenu label to Connection.
+
 ## 0.9.0 - 2026-12-08
 
 - Group Connection settings and Model Providers under the Settings submenu.

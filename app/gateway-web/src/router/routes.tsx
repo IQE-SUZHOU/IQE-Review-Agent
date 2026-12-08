@@ -17,7 +17,7 @@ export const routes:Route[]=[
  {path:'/roles',label:'Agent roles',group:'agents',icon:<IconSwap/>,render:navigate=><Roles navigate={navigate}/>},
  {path:'/presets',label:'Agent Presets',group:'agents',icon:<IconRobot/>,render:()=> <Presets/>},
  {path:'/skills',label:'Skills',group:'agents',icon:<IconBook/>,render:navigate=><Skills navigate={navigate}/>},
- {path:'/settings',label:'Connection settings',group:'settings',icon:<IconSwap/>,render:()=> <Settings/>},
+ {path:'/settings',label:'Connection',group:'settings',icon:<IconSwap/>,render:()=> <Settings/>},
  {path:'/models',label:'Model Providers',group:'settings',icon:<IconApps/>,render:()=> <Models/>},
  {path:'/debug',label:'Debug',icon:<IconBug/>,render:()=> <Debug/>},
  {path:'/about',label:'About',icon:<IconInfoCircle/>,footer:true,render:navigate=> <About navigate={navigate}/>},

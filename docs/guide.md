@@ -12,7 +12,7 @@ The **LAI Gateway** entry in the DSH sidebar opens the original native tabbed co
 
 ## MQ Transport
 
-Open **Settings -> Connection settings** in the Arco application.
+Open **Settings -> Connection** in the Arco application.
 
 Configure the shared broker host, port, vhost, username, password, and TLS. Enter the host without a protocol prefix. The default vhost is `ci`. TLS commonly uses port 5671 and system certificate verification.
 
