@@ -1,0 +1,25 @@
+{
+  "verdict": "needs_info",
+  "reason_code": "insufficient_evidence",
+  "requested_info": [
+    "Run zero and fractional timeout boundary tests on the proposed fix revision and provide commands, outcomes, and logs."
+  ],
+  "checks": {
+    "patch_traceability": {
+      "status": "pass",
+      "reason": "The verification revision matches the reviewed timeout conversion patch."
+    },
+    "original_failure_resolution": {
+      "status": "pass",
+      "reason": "The supplied verification demonstrates that the original timeout test passes on the fixed revision."
+    },
+    "regression_coverage": {
+      "status": "missing",
+      "reason": "Zero and fractional timeout boundaries are affected but are not covered by the supplied verification."
+    },
+    "evidence_consistency": {
+      "status": "pass",
+      "reason": "The supplied patch, environment description and original test result agree."
+    }
+  }
+}

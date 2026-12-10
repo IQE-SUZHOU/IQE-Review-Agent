@@ -10,6 +10,7 @@ import amqp from 'amqplib'
 const root=resolve(import.meta.dirname,'../..')
 async function until<T>(probe:()=>Promise<T|undefined>,ms=40000):Promise<T>{const end=Date.now()+ms;while(Date.now()<end){const value=await probe();if(value!==undefined)return value;await delay(100)}throw Error('Integration timeout')}
 test('MQ subscription → fixed preset → confirmed result',{skip:!process.env.PIPELINE_TEST_MQ,timeout:120000},async()=>{
+ const systemProject=process.env.PIPELINE_TEST_PROJECT_PRESET==='1'
  const v4=process.env.PIPELINE_TEST_ADAPTER==='orchestrator_v4',adapter=v4?'orchestrator_v4':'orchestrator_v1'
  const port=Number(process.env.PIPELINE_TEST_MQ),username=process.env.PIPELINE_TEST_USER??'guest',password=process.env.PIPELINE_TEST_PASS??'guest',vhost=process.env.PIPELINE_TEST_VHOST??'ci'
  const connection=await amqp.connect({hostname:'127.0.0.1',port,username,password,vhost});const channel=await connection.createConfirmChannel()
@@ -23,7 +24,8 @@ test('MQ subscription → fixed preset → confirmed result',{skip:!process.env.
   const user=body.messages.find((m:any)=>m.role==='user')
   const content=typeof user.content==='string'?user.content:user.content.map((b:any)=>b.text??'').join('')
   const c=JSON.parse(content)
-  const output=c.orchestrator?{verdict:'approve',reason_code:'ok',requested_info:[],checks:{evidence:'provided'}}:{answer:'converted:'+c.payload.text}
+  const checks=systemProject?Object.fromEntries(['patch_traceability','original_failure_resolution','regression_coverage','evidence_consistency'].map(key=>[key,{status:'pass',reason:'Deterministic fixture evidence supports this check on the fixed revision.'}])):{evidence:'provided'}
+  const output=c.orchestrator?{verdict:'approve',reason_code:'ok',requested_info:[],checks}:{answer:'converted:'+c.payload.text}
   res.writeHead(200,{'content-type':'text/event-stream'})
   const event=(delta:any,finish_reason:any=null)=>res.write('data: '+JSON.stringify({id:'fixture',object:'chat.completion.chunk',created:Math.floor(Date.now()/1000),model:'fixture',choices:[{index:0,delta,finish_reason}]})+'\n\n')
   const contentOf=(m:any)=>typeof m.content==='string'?m.content:m.content?.map((x:any)=>x.text??'').join('')??''
@@ -39,7 +41,7 @@ test('MQ subscription → fixed preset → confirmed result',{skip:!process.env.
   {id:'llm-pi-ai',config:{providers:{fixture:{apiKeyEnv:'PIPELINE_FIXTURE_KEY',api:'openai-completions',baseURL:`http://127.0.0.1:${modelPort}/v1`,models:[{id:'fixture',contextWindow:32768,maxTokens:1024}]}}}},
   {id:'mq-transport',name:'@lai/orchestrator-interpreter/transport',config:{settings:{enabled:true,broker:{host:'127.0.0.1',port,username:'',password:'',vhost,tls:false},subscriptions:[],reconnectMs:100,maxMessageBytes:1048576}}},
   {id:'agent-presets',name:'@lai/orchestrator-interpreter/presets',config:{settings:{presets:[preset('fixture-review','REVIEW_PRESET_MARKER Review supplied evidence.'),preset('fixture-json','JSON_PRESET_MARKER Convert the input text.')]}}},
-  {id:'orchestrator-interpreter',name:'@lai/orchestrator-interpreter',config:{settings:{enabled:true,debugMode:false,timeoutMs:20000,workspaceRoot:resolve(work,'workers'),stateDirectory:resolve(work,'state'),routes:[route('gate2','ci.cmd.reviewer.gate2','fixture-review',adapter),route('json','jobs.convert','fixture-json','raw_json')]}}}
+  {id:'orchestrator-interpreter',name:'@lai/orchestrator-interpreter',config:{settings:{enabled:true,debugMode:false,timeoutMs:20000,workspaceRoot:resolve(work,'workers'),stateDirectory:resolve(work,'state'),routes:[route('gate2','ci.cmd.reviewer.gate2',systemProject?'project:iqe-reviewer-6a':'fixture-review',adapter),route('json','jobs.convert','fixture-json','raw_json')]}}}
  ]
  await mkdir(resolve(work,'dsh/profiles/iqe-reviewer'),{recursive:true});await writeFile(resolve(work,'dsh/profiles/iqe-reviewer/cordis.patch.yml'),JSON.stringify(overlay))
  let log='';const app=spawn(process.execPath,['scripts/start.mjs','--no-open','--port','3094'],{cwd:root,env:{...process.env,REVIEWER_DSH_HOME:resolve(work,'dsh'),PIPELINE_FIXTURE_KEY:'fixture-only'},stdio:['ignore','pipe','pipe']});app.stdout.on('data',d=>log+=d);app.stderr.on('data',d=>log+=d)
@@ -59,9 +61,9 @@ test('MQ subscription → fixed preset → confirmed result',{skip:!process.env.
   const a=await send('ci.cmd.reviewer.gate2',reviewInput,'fixture-command');assert.deepEqual(Object.keys(a).sort(),['agent','orchestrator']);if(v4){assert.equal(replyHeaders['x-ci-schema'],'v4');assert.equal(replyHeaders['x-ci-status'],'ok');assert.equal(replyHeaders.stage,'reviewer');assert.equal(a.orchestrator.produced_by,'reviewer');if(process.env.PIPELINE_TEST_RESULT_FILE)await writeFile(process.env.PIPELINE_TEST_RESULT_FILE,JSON.stringify({body:a,headers:replyHeaders}))}else assert.equal(a.orchestrator.data_source,'review');assert.equal(a.orchestrator.task_id,command.orchestrator.task_id);assert.equal(a.agent.verdict,'approve');assert(!('ttl_ms' in a.orchestrator))
   const duplicate=await send('ci.cmd.reviewer.gate2',reviewInput,'fixture-command');if(v4)assert.deepEqual(duplicate,a);else assert.equal(duplicate.orchestrator.msg_id,a.orchestrator.msg_id);assert.equal(calls,2)
   const b=await send('jobs.convert',{payload:{text:'hello'}},'generic-command');assert.deepEqual(b,{answer:'converted:hello'});assert.equal(calls,4)
-  assert(prompts[0].includes('REVIEW_PRESET_MARKER'));assert(prompts[2].includes('JSON_PRESET_MARKER'))
+  assert(prompts[0].includes(systemProject?'You are IQE Reviewer 6a':'REVIEW_PRESET_MARKER'));assert(prompts[2].includes('JSON_PRESET_MARKER'));if(systemProject){assert(prompts[0].includes('Review the fix, test results, and evidence.'));assert(prompts[0].includes('Assess regression risk.'));assert(prompts[0].includes('accepted:true'));assert(prompts[0].includes('Complete every task'))}
   assert.equal((await fetch('http://127.0.0.1:3094/gateway-api/runs')).status,401)
-  const runs=await get('/gateway-api/runs?search=fixture-task');assert.equal(runs.total,1);const run=runs.items[0];assert.equal(run.taskId,'fixture-task');assert.equal(run.subTaskId,v4?null:'fixture-sub');assert.equal(run.preset,'fixture-review');assert.equal(run.status,'ok');assert.equal((await get('/gateway-api/runs?search=fixture-command')).total,1);assert(run.sessionId.startsWith('processor-'))
+  const runs=await get('/gateway-api/runs?search=fixture-task');assert.equal(runs.total,1);const run=runs.items[0];assert.equal(run.taskId,'fixture-task');assert.equal(run.subTaskId,v4?null:'fixture-sub');assert.equal(run.preset,systemProject?(await get('/presets-api/settings')).value.projectPresets['iqe-reviewer-6a']:'fixture-review');assert.equal(run.status,'ok');assert.equal((await get('/gateway-api/runs?search=fixture-command')).total,1);assert(run.sessionId.startsWith('processor-'))
   const countBeforeRead=calls,history=await get('/gateway-api/run-history?id='+encodeURIComponent(run.id));assert.equal(history.run.sessionId,run.sessionId);assert(history.records.some((r:any)=>r.event.type==='user/message'));assert(history.records.some((r:any)=>r.event.type==='tool/call'&&r.event.data.name==='report_result'));assert.equal(calls,countBeforeRead,'Reading history must not activate a model')
   const oldPage=await get('/gateway-api/run-history?id='+encodeURIComponent(run.id)+'&beforeSeq='+history.records[0].event.seq+'&throughSeq='+history.cursor);assert.equal(oldPage.records.length,0)
   assert.equal((await fetch('http://127.0.0.1:3094/gateway-api/run-history?id=unknown',{headers})).status,404)

@@ -1,3 +1,5 @@
+import {entryListSchema} from '@deepseek-ai/cordis-plugin-include'
+import {load} from 'js-yaml'
 import {ManagedSkills,managedSkillsSchema,type ManagedSkill} from './skills.js'
 import {ApiError} from '../shared/index.js'
 import {randomUUID} from 'node:crypto'
@@ -13,13 +15,13 @@ import type {} from '@deepseek-ai/dsh-agent-preset-registry'
 import {settingsApi,readApi,Diagnostics,errorDetails} from '../shared/index.js'
 import {DEFAULT_OUTPUT_SCHEMA,REVIEW_OUTPUT_SCHEMA,compileOutputSchema,type OutputSchema} from '../report.js'
 import {groupTools,type CatalogTool} from './tool-groups.js'
-import {loadProjectPresets,seedProjectPresets} from './project-presets.js'
-export interface Preset{id:string;name:string;description:string;provider:string;model:string;reasoningEffort:string;prompt:string;tools:string[];outputSchema:OutputSchema}
+import {loadProjectPresets,seedProjectPresets,projectPresetId} from './project-presets.js'
+export interface Preset{basePreset?:string;id:string;name:string;description:string;provider:string;model:string;reasoningEffort:string;prompt:string;tools:string[];outputSchema:OutputSchema}
 export interface PresetSettings{presets:Preset[];skills:ManagedSkill[];projectPresets?:Record<string,string>}
-const presetConfig=z.object({id:z.string(),name:z.string().default(''),description:z.string().default(''),provider:z.string().default(''),model:z.string().default(''),reasoningEffort:z.string().default(''),prompt:z.string().default(''),tools:z.array(z.string()).default([]),outputSchema:z.any().default(DEFAULT_OUTPUT_SCHEMA)})
+const presetConfig=z.object({basePreset:z.string(),id:z.string(),name:z.string().default(''),description:z.string().default(''),provider:z.string().default(''),model:z.string().default(''),reasoningEffort:z.string().default(''),prompt:z.string().default(''),tools:z.array(z.string()).default([]),outputSchema:z.any().default(DEFAULT_OUTPUT_SCHEMA)})
 const skillConfig=z.object({name:z.string(),description:z.string(),content:z.string(),enabled:z.boolean().default(true),modelInvocable:z.boolean().default(true),userInvocable:z.boolean().default(true)})
 export const SettingsSchema=z.object({presets:z.array(presetConfig).default([]),skills:z.array(skillConfig).default([]),projectPresets:z.any().default({})})
-export const presetSchema=schema.object({skills:managedSkillsSchema.default([]),projectPresets:schema.record(schema.string(),schema.string()).default({}),presets:schema.array(schema.object({id:schema.string().regex(/^[a-zA-Z0-9_-]+$/),name:schema.string().max(200),description:schema.string().max(2000),provider:schema.string(),model:schema.string(),reasoningEffort:schema.string(),prompt:schema.string().max(64000),tools:schema.array(schema.string().min(1)).max(100),outputSchema:schema.record(schema.string(),schema.unknown()).default(DEFAULT_OUTPUT_SCHEMA).superRefine((value,context)=>{try{compileOutputSchema(value)}catch(error){context.addIssue({code:'custom',message:error instanceof Error?error.message:'Invalid output schema'})}})})).max(50)}).refine(v=>new Set(v.presets.map(p=>p.id)).size===v.presets.length,'Duplicate preset id').refine(v=>v.presets.every(p=>!!p.provider===!!p.model),'Provider and model must both be set or both blank').refine(v=>Object.values(v.projectPresets).every(id=>v.presets.some(p=>p.id===id)),'Project presets cannot be removed')
+export const presetSchema=schema.object({skills:managedSkillsSchema.default([]),projectPresets:schema.record(schema.string(),schema.string()).default({}),presets:schema.array(schema.object({basePreset:schema.string().optional(),id:schema.string().regex(/^[a-zA-Z0-9_-]+$/),name:schema.string().max(200),description:schema.string().max(2000),provider:schema.string(),model:schema.string(),reasoningEffort:schema.string(),prompt:schema.string().max(64000),tools:schema.array(schema.string().min(1)).max(100),outputSchema:schema.record(schema.string(),schema.unknown()).default(DEFAULT_OUTPUT_SCHEMA).superRefine((value,context)=>{try{compileOutputSchema(value)}catch(error){context.addIssue({code:'custom',message:error instanceof Error?error.message:'Invalid output schema'})}})})).max(50)}).refine(v=>new Set(v.presets.map(p=>p.id)).size===v.presets.length,'Duplicate preset id').refine(v=>v.presets.every(p=>!!p.provider===!!p.model),'Provider and model must both be set or both blank').refine(v=>Object.values(v.projectPresets).every(id=>v.presets.some(p=>p.id===id)),'Project presets cannot be removed')
 declare module '@deepseek-ai/cordis'{interface Context{presetCatalog:PresetCatalog}}
 export default class PresetCatalog extends Service{
  static inject=['agentPresets','settings','skills','agents']
@@ -81,7 +83,9 @@ export default class PresetCatalog extends Service{
     if(old?.json===json)continue
     if(old){await old.dispose();this.disposers.delete(p.id)}
     try{
-     const plugins:any[]=[{id:'persona',name:'@deepseek-ai/dsh-persona',config:{prefix:p.prompt,complete:false,includeRuntimeContext:false}}]
+     const persona={id:'persona',name:'@deepseek-ai/dsh-persona',config:{prefix:p.prompt,complete:false,includeRuntimeContext:false}}
+     const base:any[]=p.basePreset?load((await this.ctx.agentPresets.readDocument(p.basePreset)).content,{schema:entryListSchema}) as any[]:[]
+     const plugins=base.some(row=>row.name===persona.name)?base.map(row=>row.name===persona.name?{...row,config:{...row.config,...persona.config}}:row):[...base,persona]
      const dispose=await this.ctx.agentPresets.register({id:p.id,name:p.name||p.id,description:p.description,plugins})
      this.disposers.set(p.id,{json,dispose});this.statuses[p.id]='Ready'
     }catch(error){this.statuses[p.id]='Registration failed';this.diagnostics.add('preset_error',{id:p.id,error:errorDetails(error)});throw error}
@@ -107,8 +111,9 @@ export default class PresetCatalog extends Service{
  async resolve(id:string):Promise<Preset>{
   await this.pending
   const presets=this.config.settings.get().presets
-  const p=presets.find(p=>p.id===id)
-  if(!p||!this.disposers.has(id))throw new Error('Preset not available: '+id)
+  const resolved=projectPresetId(id,this.config.settings.get().projectPresets)
+  const p=presets.find(p=>p.id===resolved)
+  if(!p||!this.disposers.has(resolved))throw new Error('Preset not available: '+id)
   return {...structuredClone(p),tools:[...p.tools]}
  }
 }

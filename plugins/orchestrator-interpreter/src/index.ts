@@ -57,7 +57,7 @@ export default class OrchestratorInterpreter extends Service{
   await this.ctx.mqTransport.transport.settled();this.processor?.close();this.processor=undefined
   if(!settings.enabled){this.status='Disabled';this.last=json;return}
   try{
-   for(const route of settings.routes.filter(r=>r.enabled))await this.ctx.presetCatalog.resolve(route.preset)
+   for(const route of settings.routes.filter(r=>r.enabled))route.preset=(await this.ctx.presetCatalog.resolve(route.preset)).id
    this.processor=new Processor(settings,request=>executePreset(this.ctx,settings.workspaceRoot,request))
    for(const subscription of new Set(settings.routes.filter(r=>r.enabled).map(r=>r.subscription))){
     const roles=settings.routes.filter(r=>r.enabled&&r.subscription===subscription)

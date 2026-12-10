@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.2 - 2026-12-10
+
+- Add a preset-specific Gate 6a report schema with four structured checks, optional evidence references, and consistent approve/needs_info/reject decisions.
+- Align the IQE Reviewer 6a default prompt with the pipeline PPT Fix Validation responsibilities and require accepted report_result submission for every decision.
+- Let roles reference system project presets with `project:<key>`, resolving to the existing instance-local ID before execution and during guided setup validation.
+- Load the IQE project's declared DSH standard base composition through public APIs so its 33 allowed tools are available on fresh installations.
+- Make the deployment example use the system IQE Reviewer 6a definition without a custom prompt, tool list, schema or fixed ID; preserve Web editing of the system preset.
+
 ## 0.10.1 - 2026-12-10
 
 - Ship IQE Reviewer 6a as an editable JSON definition in the packaged project-presets folder, with DSH default model inheritance, 33 optional tools and the existing open object Output schema.

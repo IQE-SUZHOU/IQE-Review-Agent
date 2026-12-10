@@ -2,6 +2,12 @@ import {readFile,readdir} from 'node:fs/promises'
 import {randomUUID} from 'node:crypto'
 import type {Preset,PresetSettings} from './index.js'
 export interface ProjectPreset{key:string;preset:Omit<Preset,'id'>}
+export function projectPresetId(reference:string,bindings:Readonly<Record<string,string>>={}):string{
+ if(!reference.startsWith('project:'))return reference
+ const key=reference.slice('project:'.length),id=Object.hasOwn(bindings,key)?bindings[key]:undefined
+ if(!id)throw new Error('Project preset not available: '+key)
+ return id
+}
 export async function loadProjectPresets(parse:(value:unknown)=>Omit<Preset,'id'>,directory=new URL('../../project-presets/',import.meta.url)):Promise<ProjectPreset[]>{
  const names=(await readdir(directory)).filter(name=>name.endsWith('.json')).sort()
  return Promise.all(names.map(async name=>{

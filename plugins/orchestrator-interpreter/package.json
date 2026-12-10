@@ -1,6 +1,6 @@
 {
   "name": "@lai/orchestrator-interpreter",
-  "version": "0.10.1",
+  "version": "0.10.2",
   "type": "module",
   "license": "MIT",
   "main": "lib/index.js",
@@ -29,7 +29,8 @@
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
     "amqplib": "0.10.9",
-    "zod": "4.4.3"
+    "zod": "4.4.3",
+    "js-yaml": "4.3.2"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "4.1.0",
@@ -50,13 +51,15 @@
     "@deepseek-ai/schemastery": "3.19.0",
     "@deepseek-ai/dsh-skill": "0.2.2-rc.1",
     "@deepseek-ai/dsh-credentials": "0.2.2-rc.1",
-    "@deepseek-ai/dsh-llm-pi-ai": "0.2.2-rc.1"
+    "@deepseek-ai/dsh-llm-pi-ai": "0.2.2-rc.1",
+    "@deepseek-ai/cordis-plugin-include": "1.1.0"
   },
   "devDependencies": {
     "@types/amqplib": "0.10.7",
     "@types/node": "^24.0.0",
     "tsx": "^4.20.0",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "@types/js-yaml": "^4.0.9"
   },
   "dsh": {
     "manifestVersion": 1,

@@ -1,3 +1,4 @@
+import {projectPresetId} from '../presets/project-presets.js'
 import type {Context} from '@deepseek-ai/cordis'
 import amqp from 'amqplib'
 import {z} from 'zod'
@@ -52,7 +53,7 @@ export function registerGateway(ctx:Context,hooks:GatewayHooks){
    for(const route of processor.routes){const old=oldProcessor.routes.find(r=>r.id===route.id);route.username=route.username||old?.username||'';route.password=route.password||old?.password||''}
    const role=processor.routes.find(r=>r.id===input.roleId);if(!role)throw new ApiError(400,'The configured role was not found')
    if(!role.queue.trim())throw new ApiError(400,'Enter an existing receive queue for this role')
-   if(processor.routes.some(r=>r.enabled&&!presets.presets.some(p=>p.id===r.preset)))throw new ApiError(400,'Each enabled role must reference an available Agent Preset')
+   if(processor.routes.some(r=>r.enabled&&!presets.presets.some(p=>p.id===projectPresetId(r.preset,presets.projectPresets))))throw new ApiError(400,'Each enabled role must reference an available Agent Preset')
    const steps=[{name:'agent-presets',revision:input.presets.revision,value:presets,apply:()=>ctx.presetCatalog.refresh()},{name:'mq-transport',revision:input.mq.revision,value:mq,apply:()=>ctx.mqTransport.refresh()},{name:'orchestrator-interpreter',revision:input.processor.revision,value:processor,apply:hooks.apply}]
    for(const step of steps)if(section(step.name).revision!==step.revision)throw new ApiError(409,'Settings changed elsewhere. Reload the wizard before applying.')
    if(role.enabled&&processor.enabled&&mq.enabled){const endpoint={...mq.broker,...(role.useOwnCredentials?{username:role.username,password:role.password}:{})};await testConnection(endpoint,role.queue)}

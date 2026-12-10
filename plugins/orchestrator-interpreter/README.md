@@ -11,7 +11,7 @@ The project launcher serves an Arco Design Dashboard, configuration wizard, Agen
 
 ## Project presets
 
-The packaged [`project-presets/`](project-presets/README.md) folder supplies IQE Reviewer 6a on fresh installations. Definitions are JSON files; project names, prompts, tools and schemas are not hardcoded in the loader. Initial IDs are random. Existing matching presets are adopted without overwriting their contents. Persistent project bindings preserve edits and prevent deletion through either UI, the settings API, or guided setup. Credentials, roles and broker activation remain instance-local.
+The packaged [`project-presets/`](project-presets/README.md) folder supplies IQE Reviewer 6a on fresh installations. Definitions are JSON files; project names, prompts, tools and schemas are not hardcoded in the loader. Initial IDs are random. Existing matching presets are adopted without overwriting their contents. Persistent project bindings preserve edits and prevent deletion through either UI, the settings API, or guided setup. Credentials, roles and broker activation remain instance-local. A role can use `preset: "project:iqe-reviewer-6a"` to reference the system project without duplicating its definition or instance-local ID.
 
 ## Report submission
 
