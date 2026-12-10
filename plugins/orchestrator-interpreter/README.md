@@ -9,6 +9,10 @@ Receive queue -> fixed preset -> report_result -> schema validation
 
 The project launcher serves an Arco Design Dashboard, configuration wizard, Agent Presets, Agent Roles, Settings, Debug, and About. Native DSH is available at `/dsh/`. The installable plugin provides backend services, authenticated APIs, and its native DSH configuration page in `client/index.js`. The separate Arco frontend lives in `app/gateway-web`. Each role binds one receive queue to one preset and one reply destination. Model, prompt, optional tools, and Output schema are configured per preset. Agent selection never depends on message content, mode, regular expressions, or field mappings.
 
+## Project presets
+
+The packaged [`project-presets/`](project-presets/README.md) folder supplies IQE Reviewer 6a on fresh installations. Definitions are JSON files; project names, prompts, tools and schemas are not hardcoded in the loader. Initial IDs are random. Existing matching presets are adopted without overwriting their contents. Persistent project bindings preserve edits and prevent deletion through either UI, the settings API, or guided setup. Credentials, roles and broker activation remain instance-local.
+
 ## Report submission
 
 MQ workers submit their final business object through `report_result`. Its parameters describe the preset's Output schema. Invalid submissions return validation errors for correction. Only accepted reports are returned to the processor; plain assistant text is never parsed as a successful result. Accepted reports are immutable.

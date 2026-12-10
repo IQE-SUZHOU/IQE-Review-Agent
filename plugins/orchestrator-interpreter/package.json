@@ -1,6 +1,6 @@
 {
   "name": "@lai/orchestrator-interpreter",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "type": "module",
   "license": "MIT",
   "main": "lib/index.js",
@@ -15,6 +15,7 @@
   },
   "files": [
     "lib",
+    "project-presets",
     "README.md",
     "cordis.patch.yml",
     "client"

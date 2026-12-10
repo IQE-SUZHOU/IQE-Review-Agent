@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.1 - 2026-12-10
+
+- Ship IQE Reviewer 6a as an editable JSON definition in the packaged project-presets folder, with DSH default model inheritance, 33 optional tools and the existing open object Output schema.
+- Seed random project preset IDs once, adopt existing same-name presets unchanged, preserve user edits, and prevent fixed project deletion through both interfaces, the settings API and guided setup.
+- Keep credentials, MQ roles and broker activation outside shared project defaults.
+
 ## 0.10.0 - 2026-12-10
 
 - Add the explicit orchestrator_v4 adapter for the orchestrator develop wire contract: metadata and execution controls in AMQP headers, two-part JSON bodies, and code-owned result echoes.

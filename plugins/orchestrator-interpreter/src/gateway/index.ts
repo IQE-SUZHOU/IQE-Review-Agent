@@ -46,7 +46,7 @@ export function registerGateway(ctx:Context,hooks:GatewayHooks){
    const mqInput=z.record(z.string(),z.unknown()).parse(input.mq.value)
    const mq=transportSchema.parse({...mqInput,broker:broker(mqInput.broker)})
    const beforePresets=current<z.infer<typeof presetSchema>>('agent-presets'),presetInput=z.record(z.string(),z.unknown()).parse(input.presets.value)
-   const presets=presetSchema.parse({...presetInput,skills:presetInput.skills??beforePresets.skills??[]}),oldProcessor=current<ProcessorSettings>('orchestrator-interpreter')
+   const presets=presetSchema.parse({...presetInput,skills:presetInput.skills??beforePresets.skills??[],projectPresets:beforePresets.projectPresets??{}}),oldProcessor=current<ProcessorSettings>('orchestrator-interpreter')
    if(JSON.stringify(presets.skills)!==JSON.stringify(beforePresets.skills??[]))await ctx.presetCatalog.validateSkills(presets.skills)
    const processor=processorSchema.parse(input.processor.value)
    for(const route of processor.routes){const old=oldProcessor.routes.find(r=>r.id===route.id);route.username=route.username||old?.username||'';route.password=route.password||old?.password||''}

@@ -6,7 +6,7 @@ export interface MqSettings{enabled:boolean;broker:Broker;subscriptions:unknown[
 export interface ProcessorSettings{enabled:boolean;debugMode:boolean;timeoutMs:number;workspaceRoot:string;stateDirectory:string;routes:Role[]}
 export interface SettingsView<T>{revision:number;value:T;status:unknown}
 export interface ManagedSkill{name:string;description:string;content:string;enabled:boolean;modelInvocable:boolean;userInvocable:boolean}
-export interface PresetSettings{presets:Preset[];skills:ManagedSkill[]}
+export interface PresetSettings{presets:Preset[];skills:ManagedSkill[];projectPresets?:Record<string,string>}
 export interface Bundle{mq:SettingsView<MqSettings>;presets:SettingsView<PresetSettings>;processor:SettingsView<ProcessorSettings>}
 export interface RoleStatus{label:string;tone:'success'|'warning'|'error'|'neutral';detail:string;queue:string;subscription:string}
 export interface EventRecord{at:string;kind:string;details:unknown}

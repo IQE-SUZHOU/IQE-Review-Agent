@@ -28,6 +28,12 @@ The first authenticated Dashboard visit in a browser opens the wizard automatica
 
 New deployments start with MQ processing disabled. Queue topology and broker permissions must be provisioned by the orchestrator or broker administrator.
 
+## Project presets
+
+Fresh clones and plugin installations include **IQE Reviewer 6a** automatically. Its initial name, instructions, 33 optional tools and open object Output schema live in [`plugins/orchestrator-interpreter/project-presets/`](plugins/orchestrator-interpreter/project-presets/README.md), not application code. It inherits the DSH default model and contains no credentials or active MQ connection.
+
+Project presets remain editable but cannot be deleted. First startup generates a random ID or adopts an existing same-name preset; subsequent starts and pulls preserve user edits. See the folder README for adding project definitions.
+
 ## Message flow
 
 ```text

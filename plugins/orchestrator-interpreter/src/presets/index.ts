@@ -13,18 +13,20 @@ import type {} from '@deepseek-ai/dsh-agent-preset-registry'
 import {settingsApi,readApi,Diagnostics,errorDetails} from '../shared/index.js'
 import {DEFAULT_OUTPUT_SCHEMA,REVIEW_OUTPUT_SCHEMA,compileOutputSchema,type OutputSchema} from '../report.js'
 import {groupTools,type CatalogTool} from './tool-groups.js'
+import {loadProjectPresets,seedProjectPresets} from './project-presets.js'
 export interface Preset{id:string;name:string;description:string;provider:string;model:string;reasoningEffort:string;prompt:string;tools:string[];outputSchema:OutputSchema}
-export interface PresetSettings{presets:Preset[];skills:ManagedSkill[]}
+export interface PresetSettings{presets:Preset[];skills:ManagedSkill[];projectPresets?:Record<string,string>}
 const presetConfig=z.object({id:z.string(),name:z.string().default(''),description:z.string().default(''),provider:z.string().default(''),model:z.string().default(''),reasoningEffort:z.string().default(''),prompt:z.string().default(''),tools:z.array(z.string()).default([]),outputSchema:z.any().default(DEFAULT_OUTPUT_SCHEMA)})
 const skillConfig=z.object({name:z.string(),description:z.string(),content:z.string(),enabled:z.boolean().default(true),modelInvocable:z.boolean().default(true),userInvocable:z.boolean().default(true)})
-export const SettingsSchema=z.object({presets:z.array(presetConfig).default([]),skills:z.array(skillConfig).default([])})
-export const presetSchema=schema.object({skills:managedSkillsSchema.default([]),presets:schema.array(schema.object({id:schema.string().regex(/^[a-zA-Z0-9_-]+$/),name:schema.string().max(200),description:schema.string().max(2000),provider:schema.string(),model:schema.string(),reasoningEffort:schema.string(),prompt:schema.string().max(64000),tools:schema.array(schema.string().min(1)).max(100),outputSchema:schema.record(schema.string(),schema.unknown()).default(DEFAULT_OUTPUT_SCHEMA).superRefine((value,context)=>{try{compileOutputSchema(value)}catch(error){context.addIssue({code:'custom',message:error instanceof Error?error.message:'Invalid output schema'})}})})).max(50)}).refine(v=>new Set(v.presets.map(p=>p.id)).size===v.presets.length,'Duplicate preset id').refine(v=>v.presets.every(p=>!!p.provider===!!p.model),'Provider and model must both be set or both blank')
+export const SettingsSchema=z.object({presets:z.array(presetConfig).default([]),skills:z.array(skillConfig).default([]),projectPresets:z.any().default({})})
+export const presetSchema=schema.object({skills:managedSkillsSchema.default([]),projectPresets:schema.record(schema.string(),schema.string()).default({}),presets:schema.array(schema.object({id:schema.string().regex(/^[a-zA-Z0-9_-]+$/),name:schema.string().max(200),description:schema.string().max(2000),provider:schema.string(),model:schema.string(),reasoningEffort:schema.string(),prompt:schema.string().max(64000),tools:schema.array(schema.string().min(1)).max(100),outputSchema:schema.record(schema.string(),schema.unknown()).default(DEFAULT_OUTPUT_SCHEMA).superRefine((value,context)=>{try{compileOutputSchema(value)}catch(error){context.addIssue({code:'custom',message:error instanceof Error?error.message:'Invalid output schema'})}})})).max(50)}).refine(v=>new Set(v.presets.map(p=>p.id)).size===v.presets.length,'Duplicate preset id').refine(v=>v.presets.every(p=>!!p.provider===!!p.model),'Provider and model must both be set or both blank').refine(v=>Object.values(v.projectPresets).every(id=>v.presets.some(p=>p.id===id)),'Project presets cannot be removed')
 declare module '@deepseek-ai/cordis'{interface Context{presetCatalog:PresetCatalog}}
 export default class PresetCatalog extends Service{
  static inject=['agentPresets','settings','skills','agents']
  static Config=z.object({settings:SettingsSchema.volatile()})
  private disposers=new Map<string,{json:string;dispose:()=>Promise<void>}>()
  private pending=Promise.resolve()
+ private projects=loadProjectPresets(value=>{const {id,...definition}=presetSchema.parse({presets:[{...(value as object),id:'project-definition'}]}).presets[0];return definition})
  readonly diagnostics=new Diagnostics()
  statuses:Record<string,string>={}
  private closed=false
@@ -37,7 +39,7 @@ export default class PresetCatalog extends Service{
   readApi(ctx,'/presets-api/output-schema',()=>({default:DEFAULT_OUTPUT_SCHEMA,review:REVIEW_OUTPUT_SCHEMA}))
   ctx.inject(['sessionController'],child=>readApi(child,'/presets-api/models',()=>child.sessionController.modelCatalog()))
   ctx.inject(['tools','agents'],child=>readApi(child,'/presets-api/tools',()=>this.toolCatalog(child)))
-  settingsApi(ctx,{namespace:'agent-presets',path:'/presets-api/settings',schema:presetSchema,settings:config.settings,validate:async(next,previous)=>{if(JSON.stringify(next.skills)!==JSON.stringify(previous.skills??[]))await this.validateSkills(next.skills)},preserve:(value,previous)=>({...value as object,skills:(value as PresetSettings).skills??previous.skills??[]}),apply:()=>this.applySettings(),status:()=>this.statuses,debug:()=>({status:this.statuses,events:this.diagnostics.snapshot()})})
+  settingsApi(ctx,{namespace:'agent-presets',path:'/presets-api/settings',schema:presetSchema,settings:config.settings,validate:async(next,previous)=>{if(JSON.stringify(next.skills)!==JSON.stringify(previous.skills??[]))await this.validateSkills(next.skills)},preserve:(value,previous)=>({...value as object,skills:(value as PresetSettings).skills??previous.skills??[],projectPresets:previous.projectPresets??{}}),apply:()=>this.applySettings(),status:()=>this.statuses,debug:()=>({status:this.statuses,events:this.diagnostics.snapshot()})})
   ctx.on('settings/document-updated',()=>{void this.applySettings().catch(()=>{})})
   ctx.effect(()=>async()=>{this.closed=true;await this.pending;this.managedSkills.dispose();for(const value of this.disposers.values())await value.dispose();this.disposers.clear()})
   void this.applySettings().catch(()=>{})
@@ -63,7 +65,13 @@ export default class PresetCatalog extends Service{
  private applySettings(){
   this.pending=this.pending.catch(()=>{}).then(async()=>{
    if(this.closed)return
-   const settings=presetSchema.parse(this.config.settings.get())
+   const seeded=seedProjectPresets(this.config.settings.get() as PresetSettings,await this.projects)
+   const settings=presetSchema.parse(seeded.settings)
+   if(seeded.changed){
+    const section=this.ctx.settings.describe().find(s=>s.ns==='agent-presets'||s.ns.endsWith(':agent-presets'))
+    if(!section)throw new Error('Project preset settings are not ready')
+    await this.ctx.settings.mutate(section.ns,[{op:'set',path:['settings'],value:settings}],section.revision)
+   }
    this.managedSkills.apply(settings.skills)
    const presets=settings.presets
    const ids=new Set(presets.map(p=>p.id))
