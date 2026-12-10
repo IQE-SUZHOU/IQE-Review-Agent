@@ -151,7 +151,7 @@ The report tool is installed automatically for MQ execution and does not need to
 
 ## Result publication
 
-For orchestrator_v1, code places the report under agent and generates the orchestrator metadata. The model does not generate task IDs, timestamps, result message IDs, or the reporting source. For raw_json, the accepted report object is published without the wrapper.
+For orchestrator_v4 and orchestrator_v1, code places the report under agent and generates the orchestrator metadata. The model does not generate task IDs, timestamps, result message IDs, or the reporting source. For raw_json, the accepted report object is published without the wrapper.
 
 The result is stored before publisher confirmation; the original command is acknowledged only after confirmed publication. Direct reply queue consumers read execution status from headers.status. A needs_info or reject business verdict can still have execution status ok. A missing report returns an execution error, not an invented verdict.
 

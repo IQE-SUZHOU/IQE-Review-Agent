@@ -53,7 +53,9 @@ See [Output schemas and report submission](docs/output-schema.md) for a complete
 
 ## Envelope and reply destination
 
-The `orchestrator_v1` adapter accepts and returns two sections:
+Use `orchestrator_v4` for the current orchestrator develop contract. Required task, TTL and execution metadata travel in AMQP headers (`x-ci-schema: v4`); the complete body reaches the preset unchanged. Replies use `x-ci-status` and code-generated identity echoes. Select this Reply format explicitly for existing roles; new roles default to v4. See [the v4 protocol](docs/protocol.md#orchestrator-v4-develop) for required headers and error handling.
+
+The existing `orchestrator_v1` adapter accepts and returns two sections:
 
 ```json
 {
@@ -64,7 +66,7 @@ The `orchestrator_v1` adapter accepts and returns two sections:
 
 These empty objects illustrate the structure only; real metadata is required. The model submits only the business object for `agent`. Code generates the result message ID, timestamp, result type, and configured Result data source; task/subtask/step/attempt/idempotency fields are preserved and command TTL is omitted. The `raw_json` adapter publishes the validated business report without the envelope.
 
-Set **Reply queue** per role to publish directly through the default exchange (`""`), with the queue name as routing key. If blank, the exchange and routing key under Advanced are used exactly as configured. The account must have permission for the selected destination. For direct queue delivery, execution status is carried in AMQP `headers.status`, not in the result JSON.
+Set **Reply queue** per role to publish directly through the default exchange (`""`), with the queue name as routing key. If blank, the exchange and routing key under Advanced are used exactly as configured. The account must have permission for the selected destination. For direct queue delivery, execution status is carried in AMQP `headers["x-ci-status"]` for v4 or `headers.status` for v1, not in the business JSON.
 
 The reviewed interface document specifies status-bearing exchange routing instead; the direct-queue integration deliberately differs at the transport layer. See [the protocol](docs/protocol.md) before connecting a consumer.
 

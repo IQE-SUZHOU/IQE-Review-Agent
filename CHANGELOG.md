@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.0 - 2026-12-10
+
+- Add the explicit orchestrator_v4 adapter for the orchestrator develop wire contract: metadata and execution controls in AMQP headers, two-part JSON bodies, and code-owned result echoes.
+- Validate required headers and body/header identity before execution, preserve complete preset input, and persist immutable v4 replies for replay across restarts.
+- Offer v4 in both configuration interfaces and select it for new roles. Existing v1 and raw JSON roles retain their configured protocol; switch existing orchestrator roles to v4 explicitly.
+
 ## 0.9.1 - 2026-12-08
 
 - Shorten the connection submenu label to Connection.

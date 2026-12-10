@@ -24,7 +24,7 @@ Open **Agents -> Agent Presets** in the Arco navigation.
 
 Use **Add preset** above the preset list. Create a preset with an automatically generated, immutable ID and editable display name. Use **Configure model** to choose the provider, model, and reasoning effort in one dialog. Refresh the upstream model list there; Cancel leaves the preset draft unchanged, while Use selection updates it until Save and apply. Configure the prompt and select allowed tools in the grouped dialog. Blank provider/model inherits the deployment default.
 
-The preset receives the complete JSON input. Define an Output schema and instruct the model to submit the business object through `report_result`; the plugin creates the result envelope when `orchestrator_v1` is selected. The schema dialog includes a Review example. See [Output schemas and report submission](output-schema.md) for field rules, sample submissions, and failure behavior. Plain chat JSON is not accepted as a completed report. Model credentials and broker settings are not included in the task input.
+The preset receives the complete JSON input. Define an Output schema and instruct the model to submit the business object through `report_result`; the plugin creates the result envelope when `orchestrator_v4` or `orchestrator_v1` is selected. The schema dialog includes a Review example. See [Output schemas and report submission](output-schema.md) for field rules, sample submissions, and failure behavior. Plain chat JSON is not accepted as a completed report. Model credentials and broker settings are not included in the task input.
 
 ## Agent Roles
 
@@ -38,7 +38,7 @@ The badge beside each role name reflects the live MQ subscription and refreshes 
 - **Result data source**: the actual reporting stage, such as `review`, `gate1`, `gate3`, or `triage`; this replaces the previous producer in the outgoing metadata.
 - **Advanced**: concurrency, optional role-specific credentials, reply adapter, and exchange/routing key when Reply queue is blank.
 
-Choose `orchestrator_v1` for the `{orchestrator, agent}` contract, or `raw_json` for unchanged JSON responses. Debug mode only relaxes extra incoming envelope fields; required identity and TTL metadata remain validated.
+Choose `orchestrator_v4` for the current orchestrator develop contract (required v4 headers and unchanged two-part body); existing roles must switch explicitly. See [v4 metadata and reply fields](protocol.md#orchestrator-v4-develop). Choose `orchestrator_v1` for the `{orchestrator, agent}` contract, or `raw_json` for unchanged JSON responses. Debug mode only relaxes extra incoming envelope fields; required identity and TTL metadata remain validated.
 
 Direct queue consumers must read the AMQP `status` header for execution status. This is deliberately different from the reviewed document's status-bearing exchange routing. See [the protocol](protocol.md) for the exact contract.
 

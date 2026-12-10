@@ -81,3 +81,7 @@ node .runtime/mq-mock/send.mjs approve --repeat
 ```
 
 Verify that invalid fields are rejected before correction, business needs_info still has execution status ok, and repeat delivery reuses the same saved result. These fixtures validate integration, not real model reasoning or review quality.
+
+## Orchestrator v4 integration
+
+The modular pipeline fixture also supports `PIPELINE_TEST_ADAPTER=orchestrator_v4` with the existing explicit `PIPELINE_TEST_MQ`, `PIPELINE_TEST_USER`, `PIPELINE_TEST_PASS`, and `PIPELINE_TEST_VHOST` variables. It creates isolated temporary queues and exchanges, uses a deterministic local model with `report_result`, verifies v4 reply headers, full input delivery, deduplication, and session history, and removes only its own topology. Set `PIPELINE_TEST_RESULT_FILE` to an ignored runtime path to save the returned body and headers for validation by the orchestrator parser. Without the MQ environment variables, real broker tests remain skipped.

@@ -1,7 +1,7 @@
 export type Schema=Record<string,unknown>
 export interface Broker{host:string;port:number;vhost:string;username:string;password:string;tls:boolean}
 export interface Preset{id:string;name:string;description:string;provider:string;model:string;reasoningEffort:string;prompt:string;tools:string[];outputSchema:Schema}
-export interface Role{id:string;enabled:boolean;subscription:string;queue:string;concurrency:number;useOwnCredentials:boolean;username:string;password:string;preset:string;resultSource:string;adapter:'orchestrator_v1'|'raw_json';resultQueue:string;resultExchange:string;resultRoutingKey:string}
+export interface Role{id:string;enabled:boolean;subscription:string;queue:string;concurrency:number;useOwnCredentials:boolean;username:string;password:string;preset:string;resultSource:string;adapter:'orchestrator_v4'|'orchestrator_v1'|'raw_json';resultQueue:string;resultExchange:string;resultRoutingKey:string}
 export interface MqSettings{enabled:boolean;broker:Broker;subscriptions:unknown[];reconnectMs:number;maxMessageBytes:number}
 export interface ProcessorSettings{enabled:boolean;debugMode:boolean;timeoutMs:number;workspaceRoot:string;stateDirectory:string;routes:Role[]}
 export interface SettingsView<T>{revision:number;value:T;status:unknown}

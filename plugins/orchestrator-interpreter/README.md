@@ -19,9 +19,11 @@ The tool is installed for MQ worker execution. Selecting the same preset in an o
 
 ## Result envelopes and delivery
 
-`orchestrator_v1` accepts and returns `{orchestrator, agent}`. The preset receives the entire input JSON. The plugin places the accepted report in `agent`, creates the message ID and timestamp, sets the configured Result data source, preserves task context, and omits command TTL. `raw_json` publishes the accepted report object without this wrapper.
+`orchestrator_v4` implements the current orchestrator develop wire contract: task metadata arrives in required AMQP headers with `x-ci-schema: v4`; the complete two-part body reaches the preset unchanged. Code generates result echoes and `x-ci-status` / error headers, retaining direct queue delivery and immutable durable replay. New roles default to v4; explicitly select it for existing orchestrator roles. See [the v4 protocol](../../docs/protocol.md#orchestrator-v4-develop).
 
-Set **Reply queue** to publish through the default exchange (`""`) using that queue name as the routing key. Leave it blank to use Advanced exchange/routing settings. Direct queue consumers must read execution status from AMQP `headers.status`. This differs from the reviewed contract's status-bearing result routing key.
+The existing `orchestrator_v1` accepts and returns `{orchestrator, agent}`. The preset receives the entire input JSON. The plugin places the accepted report in `agent`, creates the message ID and timestamp, sets the configured Result data source, preserves task context, and omits command TTL. `raw_json` publishes the accepted report object without this wrapper.
+
+Set **Reply queue** to publish through the default exchange (`""`) using that queue name as the routing key. Leave it blank to use Advanced exchange/routing settings. Direct queue consumers must read execution status from AMQP `headers["x-ci-status"]` for v4 or `headers.status` for v1. This differs from the reviewed contract's status-bearing result routing key.
 
 Results are committed to SQLite before persistent, mandatory publishing. The broker must confirm delivery without a mandatory return before the input is acknowledged. Duplicate messages reuse saved results. Broker topology belongs to the orchestrator or administrator.
 

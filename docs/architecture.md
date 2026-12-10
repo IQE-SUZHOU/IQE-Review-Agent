@@ -1,5 +1,8 @@
 # Architecture and delivery guarantees
 
+For `orchestrator_v4`, the processor validates AMQP header identity and TTL separately from the unchanged two-part model input. It constructs result echoes and v4 control headers, commits that complete outbound message before publishing, and replays it unchanged after redelivery or restart. The adapter uses a distinct durable cache namespace from v1. See [the wire contract](protocol.md#orchestrator-v4-develop).
+
+
 ```text
 Input RabbitMQ broker
   → prefetch / schema / idempotency / TTL

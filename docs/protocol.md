@@ -1,4 +1,20 @@
-# Orchestrator v1 message protocol
+# Orchestrator message protocols
+
+## Orchestrator v4 (develop)
+
+Select `orchestrator_v4` for the orchestrator develop protocol. This is an explicit adapter, not automatic format detection; existing `orchestrator_v1` and `raw_json` roles retain their behavior. New roles select v4 by default. Switch an existing role's Reply format to v4 when connecting it to develop.
+
+AMQP headers must contain `x-ci-schema: v4`, `task_id`, `stage`, `mode`, `step_id`, numeric `attempt`, `idempotency_key`, `produced_at`, and numeric `ttl_ms`. A valid ULID must be supplied in `headers.msg_id` or the AMQP message ID. Optional correlation and run IDs are retained. Header metadata controls TTL, deduplication, history, and reply identity.
+
+The command body is `{orchestrator: {...}, agent: {...}}`. Its task ID must match the header; step and attempt echoes are checked when supplied. The complete JSON body reaches the fixed preset unchanged. Headers are handled by code and are not inserted into the model input. Debug never bypasses required headers, types, TTL, or identity checks.
+
+Success bodies contain the accepted business report under `agent` and code-generated `orchestrator` echoes: `task_id`, `step_id`, `attempt`, `produced_by` (the command stage), and `duration_ms`. The v1 Result data source setting does not override v4's stage identity. Models submit only the business report through `report_result`.
+
+Replies carry `x-ci-schema: v4`, a new `msg_id` and `produced_at`, retained task/step/attempt/idempotency/stage/mode/correlation/run context, `produced_by`, `x-ci-status`, and `x-ci-duration-ms`. Execution failures have an empty body and `x-ci-error-code` / `x-ci-error-detail` headers. Business decisions such as reject or needs_info remain successful execution (`x-ci-status: ok`). Command TTL is not sent back.
+
+Direct Reply queue publishing, durable result storage, mandatory returns, publisher confirmation before input ACK, and immutable cached-result replay apply to v4. It has a separate cache namespace so an earlier v1 reply cannot be replayed as v4. Header identity participates in conflict detection; broker redelivery annotations do not.
+
+## Original v1 adapter
 
 The `orchestrator_v1` adapter uses the two-section envelope described in the [reviewed interface contract](https://tcn281zp606c.feishu.cn/wiki/Saw6wTiDdijWBvkmupkcN2T8nMh), revision 70.
 

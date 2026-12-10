@@ -5,11 +5,12 @@ import {RejectMessage,type Delivery,type Outbound} from './transport/index.js'
 import {Command,parseDebugCommand,result,validateResult,deadline,type Command as ReviewCommand,type Result} from './contract.js'
 import {ReportSubmissionError} from './report.js'
 import {Store} from './store.js'
+import {parseWireV4,wireV4Result,type WireV4} from './wire-v4.js'
 export const routeSchema=z.object({
  id:z.string().regex(/^[a-zA-Z0-9_-]+$/),enabled:z.boolean(),subscription:z.string().min(1),
  queue:z.string().default(''),concurrency:z.number().int().min(1).max(32).default(2),
  useOwnCredentials:z.boolean().default(false),username:z.string().default(''),password:z.string().default(''),
- preset:z.string().min(1),resultSource:z.string().trim().min(1).default('review'),adapter:z.enum(['orchestrator_v1','raw_json']),resultQueue:z.string().default(''),resultExchange:z.string().default(''),resultRoutingKey:z.string().default(''),
+ preset:z.string().min(1),resultSource:z.string().trim().min(1).default('review'),adapter:z.enum(['orchestrator_v4','orchestrator_v1','raw_json']),resultQueue:z.string().default(''),resultExchange:z.string().default(''),resultRoutingKey:z.string().default(''),
 }).refine(r=>!!r.resultQueue.trim()||!!(r.resultExchange&&r.resultRoutingKey),'Specify a reply queue or an exchange and routing key')
 export const processorSchema=z.object({enabled:z.boolean(),debugMode:z.boolean(),timeoutMs:z.number().int().min(1000).max(3600000),workspaceRoot:z.string().min(1),stateDirectory:z.string().min(1),routes:z.array(routeSchema).max(100)})
  .refine(v=>new Set(v.routes.map(r=>r.id)).size===v.routes.length,'Duplicate role id')
@@ -35,10 +36,11 @@ export class Processor{
  constructor(private settings:ProcessorSettings,private execute:Executor){this.store=new Store(settings.stateDirectory);this.store.recoverRuns()}
  close(){this.store.close()}
  async handle(delivery:Delivery):Promise<Outbound>{
-  let body:unknown,route:Route,command:ReviewCommand|undefined,input:unknown
+  let body:unknown,route:Route,command:ReviewCommand|undefined,input:unknown,wire:WireV4|undefined
   try{
    body=JSON.parse(delivery.body.toString('utf8'));route=roleForSubscription(this.settings.routes,delivery.subscription)
    input=body
+   if(route.adapter==='orchestrator_v4'){wire=parseWireV4(body,delivery.properties.headers,delivery.properties.messageId,this.settings.debugMode);command=wire.context}
    if(route.adapter==='orchestrator_v1'){
     const strict=Command.safeParse(body)
     if(this.settings.debugMode){command=parseDebugCommand(body);if(!strict.success)this.diagnostics.add('validation_bypassed',{route:route.id,issues:strict.error.issues})}
@@ -48,7 +50,7 @@ export class Processor{
   const identity=command?.orchestrator.idempotency_key??delivery.properties.messageId??(body as any)?.msg_id
   if(typeof identity!=='string'||!identity)throw new RejectMessage('messageId or msg_id is required for idempotency')
   // Namespace by rule: different preset routes must never reuse each other's result.
-  const key=route.id+':'+identity,hash=fingerprint({body,input,route:{...route,password:undefined,username:undefined}})
+  const key=route.id+(wire?':v4:':':')+identity,hash=fingerprint({body,input,...(wire?{headers:wire.headers}:{}),route:{...route,password:undefined,username:undefined}})
   const previous=this.locks.get(key)??Promise.resolve();let release!:()=>void
   const held=new Promise<void>(r=>{release=r});const lock=previous.then(()=>held);this.locks.set(key,lock)
   await previous
@@ -65,10 +67,10 @@ export class Processor{
    const timer=setTimeout(()=>timeout.abort(new Error('Processor timeout')),Math.max(1,Math.min(remaining,this.settings.timeoutMs)))
    const signal=AbortSignal.any([delivery.signal,timeout.signal])
    let response:unknown
-   let status='ok',runError:string|null=null
+   let status='ok',runError:string|null=null,executionError:{code:string;message:string}|undefined
    try{
     this.diagnostics.add('role_selected',{role:route.id,preset:route.preset,adapter:route.adapter,input})
-    if(remaining<=0&&command){status='expired';response=result(command,{error:{code:'timeout',message:'Command TTL elapsed'}},route.resultSource)}
+    if(remaining<=0&&command){status='expired';executionError={code:'timeout',message:'Command TTL elapsed'};response=result(command,{error:executionError},route.resultSource)}
     else{
      const value=await this.execute({preset:route.preset,input,command,sessionId,signal})
      response=command?result(command,value,route.resultSource):value
@@ -78,11 +80,13 @@ export class Processor{
     delivery.signal.throwIfAborted();this.diagnostics.add('execution_error',errorDetails(error))
     if(!command)throw error
     status=timeout.signal.aborted&&deadline(command)<=Date.now()?'expired':'retryable'
-    response=result(command,{error:{code:timeout.signal.aborted?'timeout':error instanceof ReportSubmissionError?'schema_invalid':'source_unavailable',message:timeout.signal.aborted?'Processor execution deadline exceeded':'Preset failed or returned an invalid agent object'}},route.resultSource)
+    executionError={code:timeout.signal.aborted?'timeout':error instanceof ReportSubmissionError?'schema_invalid':'source_unavailable',message:timeout.signal.aborted?'Processor execution deadline exceeded':'Preset failed or returned an invalid agent object'}
+    response=result(command,{error:executionError},route.resultSource)
    }finally{clearTimeout(timer)}
    delivery.signal.throwIfAborted()
    if(command)validateResult(response)
    const outgoing:Outbound={exchange:route.resultQueue?'':route.resultExchange,routingKey:route.resultQueue||route.resultRoutingKey,body:response,messageId:(command?(response as Result).orchestrator.msg_id:(response as any)?.msg_id)??randomUUID(),correlationId:command?.orchestrator.task_id??delivery.properties.correlationId,headers:command?{status,data_source:route.resultSource,idempotency_key:command.orchestrator.idempotency_key,task_id:command.orchestrator.task_id,...(command.orchestrator.sub_task_id!==undefined?{sub_task_id:command.orchestrator.sub_task_id}:{}),attempt:command.orchestrator.attempt}:undefined}
+   if(wire){const r=response as Result;Object.assign(outgoing,wireV4Result(wire,r.agent,status,executionError,Math.max(0,Date.now()-Date.parse(wire.headers.produced_at)),r.orchestrator.msg_id,r.orchestrator.produced_at))}
    this.store.save(key,hash,sessionId,outgoing,input,runId,status,runError)
    this.diagnostics.add('result_ready',outgoing)
    return outgoing
