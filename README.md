@@ -18,8 +18,8 @@ Open the **LAI Gateway** authenticated launch URL printed by the launcher. The d
 - **Configuration wizard** (`/setup`, opened from About): connect a broker, select or create a preset, configure queues, and review before applying.
 - **Agents → Agent roles / Agent Presets / Skills** and **Settings -> Connection**: manage existing configuration through shared Arco Design forms and dialogs.
 - **Settings -> Model Providers** (`/models`): configure provider endpoints, protocols, write-only API keys, and model catalogs.
-- **Debug**: inspect raw messages, errors, results, and acknowledgement events inline.
-- **About**: actual package and runtime versions; last in navigation.
+- **Debug**: enable **Debug menu** in About to show its navigation entry, then inspect raw messages, errors, results, and acknowledgement events inline.
+- **About**: actual package and runtime versions in a left-label/right-value list, plus a browser-local Debug menu switch; last in navigation.
 - **DSH** (`/dsh/`): native conversations, workspaces, and sessions.
 
 Use the header appearance button to switch light/dark mode and the button beside About to collapse the desktop sidebar. Both choices persist locally. Dark mode uses the default Arco Design palette. The application reuses the LAI Superagent logo.
@@ -62,7 +62,7 @@ The dump can contain credentials from your private file; keep it local.
 
 Fresh clones and plugin installations include **IQE Reviewer 6a** automatically. Its initial name, instructions, 33 optional tools and Gate 6a-specific Output schema live in [`plugins/orchestrator-interpreter/project-presets/`](plugins/orchestrator-interpreter/project-presets/README.md), not application code. It inherits the DSH default model and contains no credentials or active MQ connection.
 
-Project presets remain editable but cannot be deleted. First startup generates a random ID or adopts an existing same-name preset; subsequent starts and pulls preserve user edits. See the folder README for adding project definitions.
+Agent Presets displays responsive cards with model, required report field and optional tool counts. Its editor uses General, System prompt, Output and Optional tools tabs; schema and tool editing stay inside the same dialog, and Save and apply commits the draft together. System projects have a badge and protected removal. Project presets remain editable but cannot be deleted. First startup generates a random ID or adopts an existing same-name preset; subsequent starts and pulls preserve user edits. See the folder README for adding project definitions.
 
 ## Message flow
 

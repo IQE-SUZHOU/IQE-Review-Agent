@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.3 - 2026-12-10
+
+- Split preset editing into General, System prompt, Output, and Optional tools tabs within the same dialog, retaining drafts and blocking save/next for invalid schema JSON.
+- Display Agent Presets as responsive cards with system badges, model and report/tool counts, and existing edit/removal protections.
+- Show About instance information as a list with left-aligned labels and right-aligned values, including wrapping for long values.
+- Hide the Arco Debug navigation entry by default and add an About switch that persists per browser and updates desktop and mobile menus together. The switch controls navigation visibility without changing MQ validation or processing settings.
+
 ## 0.10.2 - 2026-12-10
 
 - Add a preset-specific Gate 6a report schema with four structured checks, optional evidence references, and consistent approve/needs_info/reject decisions.

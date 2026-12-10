@@ -8,7 +8,7 @@ import {Skills} from '../pages/skills'
 import {Models} from '../pages/models'
 import {About,Debug} from '../pages/insights'
 export type Navigate=(path:string,options?:{replace?:boolean})=>void
-interface Route{path:string;label:string;icon:ReactNode;footer?:boolean;hidden?:boolean;group?:'agents'|'settings';render:(navigate:Navigate)=>ReactNode}
+interface Route{path:string;label:string;icon:ReactNode;footer?:boolean;hidden?:boolean;debugOnly?:boolean;group?:'agents'|'settings';render:(navigate:Navigate)=>ReactNode}
 export const navigationGroups={agents:{label:'Agents',icon:<IconRobot/>},settings:{label:'Settings',icon:<IconSettings/>}}
 export const routes:Route[]=[
  {path:'/',label:'Dashboard',icon:<IconDashboard/>,render:navigate=><Dashboard navigate={navigate}/>},
@@ -19,6 +19,6 @@ export const routes:Route[]=[
  {path:'/skills',label:'Skills',group:'agents',icon:<IconBook/>,render:navigate=><Skills navigate={navigate}/>},
  {path:'/settings',label:'Connection',group:'settings',icon:<IconSwap/>,render:()=> <Settings/>},
  {path:'/models',label:'Model Providers',group:'settings',icon:<IconApps/>,render:()=> <Models/>},
- {path:'/debug',label:'Debug',icon:<IconBug/>,render:()=> <Debug/>},
+ {path:'/debug',label:'Debug',debugOnly:true,icon:<IconBug/>,render:()=> <Debug/>},
  {path:'/about',label:'About',icon:<IconInfoCircle/>,footer:true,render:navigate=> <About navigate={navigate}/>},
 ]

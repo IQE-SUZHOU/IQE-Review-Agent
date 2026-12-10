@@ -6,6 +6,7 @@ import {GatewayLayout} from './layout/GatewayLayout'
 import {AppearanceToggle} from './layout/AppearanceToggle'
 import {RouterView,useRouter} from './router'
 import {useFirstVisitSetup} from './router/useFirstVisitSetup'
+import {DebugNavigationProvider} from './router/debug-navigation'
 import {ConnectionError,SignIn} from './pages/access'
 export function App(){
  const appearance=useAppearance(),{path,navigate}=useRouter()
@@ -15,5 +16,5 @@ export function App(){
  if(failure)return <ConnectionError message={failure}/>
  if(auth==='loading')return <div className="loading"><Spin/></div>
  if(auth==='required')return <><div className="signin-appearance"><AppearanceToggle theme={appearance.theme} onToggle={appearance.toggleTheme}/></div><SignIn/></>
- return <GatewayLayout path={path} navigate={navigate} {...appearance}><RouterView path={path} navigate={navigate}/></GatewayLayout>
+ return <DebugNavigationProvider><GatewayLayout path={path} navigate={navigate} {...appearance}><RouterView path={path} navigate={navigate}/></GatewayLayout></DebugNavigationProvider>
 }
