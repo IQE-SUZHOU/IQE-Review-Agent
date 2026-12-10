@@ -28,6 +28,36 @@ The first authenticated Dashboard visit in a browser opens the wizard automatica
 
 New deployments start with MQ processing disabled. Queue topology and broker permissions must be provisioned by the orchestrator or broker administrator.
 
+## Configure from the command line
+
+Use [`examples/deployment.yml`](examples/deployment.yml) to configure the MQ broker, Agent Presets, and role-to-queue bindings at startup. Copy it to an ignored location before adding credentials or editing deployment-specific values:
+
+```sh
+mkdir -p .runtime
+cp examples/deployment.yml .runtime/deployment.yml
+# Edit .runtime/deployment.yml for your broker, queues and preset.
+REVIEWER_DSH_HOME=.runtime/deployment/dsh npm start -- --patch .runtime/deployment.yml --no-open
+```
+
+`REVIEWER_DSH_HOME` selects a separate profile, credentials, and session directory. Use a different workspace/state directory in the YAML for each concurrent deployment. The example starts with MQ, processing, and the role disabled. Configure an existing broker account and command/reply queues plus a tool-capable DSH default model (or a preset provider/model), then set those three `enabled` values to `true` to consume tasks. The example report schema is illustrative; replace it with the business schema required by your orchestrator. No queues or bindings are created by LAI Gateway.
+
+To choose the file through a shell environment variable:
+
+```sh
+export LAI_CONFIG_FILE="$PWD/.runtime/deployment.yml"
+REVIEWER_DSH_HOME=.runtime/deployment/dsh npm start -- --patch "$LAI_CONFIG_FILE" --no-open
+```
+
+`LAI_CONFIG_FILE` is a shell variable forwarded to `--patch`, not an automatically read application setting. Supply `--patch` before application arguments such as `--no-open`. Multiple `--patch` files are supported in order; later overlays take precedence over earlier overlays and saved profile settings. Arrays such as `presets` and `routes` replace the lower-layer arrays, so use a dedicated profile and include every entry the deployment needs. The example explicitly binds its preset ID to the fixed IQE Reviewer 6a project so startup does not need to modify the overridden Preset section. The sample prompt, optional tools and Output schema are deployment-specific examples; replace them as needed. Sections overridden by `--patch` cannot be saved from Web settings while the override is active: edit the private YAML and restart, or remove that override to manage the section through Web settings. Never commit its credentials.
+
+Check the composed configuration without starting the Web server or MQ consumers:
+
+```sh
+REVIEWER_DSH_HOME=.runtime/deployment/dsh node scripts/start.mjs --patch .runtime/deployment.yml --dump-config
+```
+
+The dump can contain credentials from your private file; keep it local.
+
 ## Project presets
 
 Fresh clones and plugin installations include **IQE Reviewer 6a** automatically. Its initial name, instructions, 33 optional tools and open object Output schema live in [`plugins/orchestrator-interpreter/project-presets/`](plugins/orchestrator-interpreter/project-presets/README.md), not application code. It inherits the DSH default model and contains no credentials or active MQ connection.
