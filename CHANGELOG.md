@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Reorganize the README around LAI Gateway and the built-in IQE Reviewer 6a, add capability and task-flow diagrams, and consolidate configuration, Reviewer design, and plugin installation guides.
+- Remove horizontal scrollbars from the sidebar navigation and footer menu, including the collapsed icon rail.
 
 - Use rounded pill tabs for Summary, Turns, and Response inside Runs details.
 
