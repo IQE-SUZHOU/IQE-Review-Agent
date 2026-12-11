@@ -2,7 +2,7 @@ import {useEffect,useState} from 'react'
 import {Alert,Button,Checkbox,Descriptions,Radio,Select,Space,Steps,Typography,Result} from '@arco-design/web-react'
 import {api,useBundle} from '../api'
 import type {Broker,Preset,Role} from '../types'
-import {newPreset,newRole,makeSetup,roleErrors} from '../model'
+import {hasPrompt,newPreset,newRole,makeSetup,roleErrors} from '../model'
 import {BrokerFields,ConnectionTest,RoleFields} from '../components/fields'
 import {PresetFields} from '../components/preset-fields'
 import {ErrorNotice,LoadingState,PageHeader,Section} from '../components/shared'
@@ -12,7 +12,7 @@ export function Wizard({navigate}:{navigate:(path:string)=>void}){
  const existing=bundle?.presets.value.presets.find(p=>p.id===presetId),chosen=createPreset?preset:existing
  function next(){const problems:string[]=[]
   if(step===1&&(!broker?.host.trim()||!broker.vhost.trim()||!broker.port))problems.push('Enter the broker host, port and virtual host.')
-  if(step===2){if(createPreset&&schemaError)problems.push(schemaError);if(!chosen)problems.push('Choose a preset.');if(createPreset&&(!preset.name.trim()||!preset.prompt.trim()))problems.push('Enter an agent name and system instructions.');if(createPreset&&preset.provider&&!preset.model)problems.push('Choose a model for the selected provider.')}
+  if(step===2){if(createPreset&&schemaError)problems.push(schemaError);if(!chosen)problems.push('Choose a preset.');if(createPreset&&(!preset.name.trim()||!hasPrompt(preset)))problems.push('Enter an agent name and system instructions.');if(createPreset&&preset.provider&&!preset.model)problems.push('Choose a model for the selected provider.')}
   if(step===3)problems.push(...roleErrors({...role,preset:chosen?.id??''}))
   setErrors(problems.join('\n'));if(!problems.length)setStep(n=>n+1)
  }

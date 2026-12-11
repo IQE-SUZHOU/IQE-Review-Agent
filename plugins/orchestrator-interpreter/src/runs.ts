@@ -13,6 +13,10 @@ export function registerRuns(ctx:Context,directory:()=>string){
   if(!Number.isInteger(limit)||limit<1||limit>100||!Number.isInteger(offset)||offset<0||search.length>500)throw new ApiError(400,'Invalid run search or page')
   return withStore(store=>store.listRuns(search,limit,offset))
  })
+ readApi(ctx,'/gateway-api/run-prompt',req=>{
+  const id=new URL(req.url??'/','http://localhost').searchParams.get('id');if(!id)throw new ApiError(400,'A run ID is required')
+  return withStore(store=>{if(!store.getRun(id))throw new ApiError(404,'Run not found');return {snapshot:store.runPrompt(id)}})
+ })
  readApi(ctx,'/gateway-api/run-history',async req=>{
   const query=new URL(req.url??'/','http://localhost').searchParams,id=query.get('id')
   if(!id)throw new ApiError(400,'A run ID is required')

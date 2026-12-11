@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.10.5 - 2026-12-11
+
+- Automatically migrate the unchanged legacy Reviewer 6a prompt to modular sections while preserving customized prompts and all other preset settings.
+
+- Add modular preset prompt sections, authenticated assembly previews, project-default restoration, and immutable per-run prompt/schema/tool snapshots. Update packaged Reviewer 6a defaults while preserving saved legacy prompts.
 
 - Add a Simplified Chinese README with localized diagrams and links between both language versions.
 

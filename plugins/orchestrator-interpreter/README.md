@@ -15,6 +15,8 @@ The packaged [`project-presets/`](project-presets/README.md) folder supplies IQE
 
 ## Report submission
 
+Preset instructions can use modular `promptSections`, assembled with read-only Gateway rules and schema-derived output guidance. Existing `prompt` strings are preserved as Custom instructions. Both configuration interfaces expose sections and preview; Runs retains an immutable per-execution snapshot. See [modular prompts](../../docs/prompt-sections.md).
+
 MQ workers submit their final business object through `report_result`. Its parameters describe the preset's Output schema. Invalid submissions return validation errors for correction. Only accepted reports are returned to the processor; plain assistant text is never parsed as a successful result. Accepted reports are immutable.
 
 Use **Agents -> Agent Presets -> Edit -> Output** to edit JSON Schema. **Load Review example** provides verdict, reason code, requested information, and checks with conditional rules. Other presets can define different business fields. The mandatory report tool is automatically available even when no optional task tools are selected.

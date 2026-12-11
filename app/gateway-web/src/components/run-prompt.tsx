@@ -1,0 +1,8 @@
+import {Descriptions,Empty,Typography} from '@arco-design/web-react'
+import {useRemote} from '../api'
+import type {PromptSnapshot} from '../types'
+import {JsonBlock,LoadingState} from './shared'
+export function RunPrompt({id}:{id:string}){
+ const {data,error,loading}=useRemote<{snapshot:PromptSnapshot|null}>('/gateway-api/run-prompt?id='+encodeURIComponent(id)),snapshot=data?.snapshot
+ return <LoadingState loading={loading} error={error}>{snapshot?<><Descriptions column={1} size="small" data={[{label:'Preset',value:snapshot.preset.name},{label:'Content revision',value:snapshot.revision},{label:'Settings revision',value:snapshot.settingsRevision},{label:'Captured at',value:new Date(snapshot.capturedAt).toLocaleString()},{label:'Model',value:snapshot.preset.model||'DSH default at request time'}]}/><Typography.Paragraph type="secondary">Immutable instructions, Output schema and tool allowlist captured for this execution. The system prompt below is from its first model-request assembly; later framework runtime context can differ.</Typography.Paragraph><details open><summary>Gateway instructions</summary><pre className="json-block prompt-preview">{snapshot.text}</pre></details><details className="section-actions"><summary>Captured system prompt</summary><pre className="json-block prompt-preview">{snapshot.systemPrompt}</pre></details><details className="section-actions"><summary>Preset, schema and tools</summary><JsonBlock value={snapshot.preset}/></details><details className="section-actions"><summary>Model selection</summary><JsonBlock value={snapshot.modelSelection}/></details></>:<Empty description="No prompt snapshot recorded for this execution"/>}</LoadingState>
+}

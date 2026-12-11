@@ -162,3 +162,7 @@ See [the protocol](protocol.md) for metadata and status details, [configuration]
 The system IQE Reviewer 6a preset ships its own schema in [the project definition](../plugins/orchestrator-interpreter/project-presets/iqe-reviewer-6a.json), rather than the generic Review example or an open object schema. It requires four structured findings: patch traceability, original failure resolution and verification, independent regression coverage assessment, and evidence consistency. Verdicts, reason codes and requested information must agree with those findings. Evidence references remain optional. See the [report contract](../plugins/orchestrator-interpreter/project-presets/README.md#gate-6a-report-contract) and [business report example](../examples/reports/gate6a.report.json).
 
 Fresh profiles receive the schema automatically. Existing saved presets are not silently overwritten by a Git pull; update that preset's Output schema explicitly when adopting this contract.
+
+## Prompt contract synchronization
+
+The modular prompt assembler derives required/declared field guidance from this same schema and refers to the actual report_result parameter schema for types, references and conditional rules. Each worker captures the schema alongside its prompt and optional tool list. Editing settings changes subsequent tasks; it cannot replace the collector or prompt snapshot of an existing execution. See [prompt sections](prompt-sections.md).

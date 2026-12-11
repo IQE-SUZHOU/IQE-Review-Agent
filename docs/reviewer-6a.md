@@ -55,6 +55,7 @@ Runs separates three views:
 
 - **Summary**: the final human-readable Markdown document after the task ends.
 - **Turns**: chronological model messages and tool activity.
+- **Prompt**: the captured instruction version, schema, tools, and first system-prompt assembly.
 - **Response**: the persisted JSON prepared for the orchestrator, with separate MQ metadata.
 
 Final model text does not substitute for an accepted report. Persisted output does not itself prove confirmed MQ delivery.
@@ -63,7 +64,7 @@ Final model text does not substitute for an accepted report. Persisted output do
 
 Fresh installations include the [project preset](../plugins/orchestrator-interpreter/project-presets/README.md), inheriting the DSH default model and declaring 33 optional tools. The mandatory `report_result` tool remains available independently of that allowlist.
 
-Use **Agents -> Agent Presets -> Edit** to configure its model, system instructions, Output schema, and optional tools. System presets are editable but protected from deletion. Their generated IDs and saved edits persist across restarts; changing the packaged JSON changes defaults for fresh profiles rather than replacing existing user edits.
+Use **Agents -> Agent Presets -> Edit** to configure its model, system instructions, Output schema, and optional tools. Its packaged instructions are split into role, boundaries, procedure, checks, decisions, and tool guidance. Gateway adds shared execution rules and schema-derived reporting guidance; see [prompt assembly and snapshots](prompt-sections.md). Existing saved prompts remain unchanged until you explicitly adopt the project defaults. System presets are editable but protected from deletion. Their generated IDs and saved edits persist across restarts; changing the packaged JSON changes defaults for fresh profiles rather than replacing existing user edits.
 
 Roles and deployment overlays can use `preset: "project:iqe-reviewer-6a"` to resolve the instance-local ID. The [deployment example](../examples/deployment/deployment.yml) does not duplicate the preset prompt, tools, or schema. Broker credentials, model authentication, queues, and activation are deployment-specific.
 

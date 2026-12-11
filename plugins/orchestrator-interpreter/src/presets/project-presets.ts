@@ -1,3 +1,4 @@
+import {LEGACY_REVIEWER_PROMPT} from './legacy-reviewer-prompt.js'
 import {readFile,readdir} from 'node:fs/promises'
 import {randomUUID} from 'node:crypto'
 import type {Preset,PresetSettings} from './index.js'
@@ -23,6 +24,9 @@ export function seedProjectPresets(current:PresetSettings,projects:ProjectPreset
   const bound=bindings[project.key]
   const existing=bound?settings.presets.find(p=>p.id===bound):settings.presets.find(p=>p.name===project.preset.name&&!Object.values(bindings).includes(p.id))
   const id=existing?.id??bound??'preset-'+randomUUID()
+  if(existing&&!existing.promptSections&&project.key==='iqe-reviewer-6a'&&existing.prompt===LEGACY_REVIEWER_PROMPT){
+   existing.prompt='';existing.promptSections=structuredClone(project.preset.promptSections);changed=true
+  }
   if(!existing){settings.presets.push({...structuredClone(project.preset),id});changed=true}
   if(bindings[project.key]!==id){bindings[project.key]=id;changed=true}
  }

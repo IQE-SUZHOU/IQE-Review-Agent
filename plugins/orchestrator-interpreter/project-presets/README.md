@@ -12,6 +12,8 @@ Roles can reference a system project with `preset: "project:iqe-reviewer-6a"`. T
 
 A definition can set `basePreset` to a DSH preset ID. IQE Reviewer 6a uses `standard` so its declared optional tools have their DSH components loaded. The managed definition uses the public preset document API and replaces the base persona instructions with its own prompt; the worker still restricts optional tools to the saved allowlist, and mandatory report submission stays separate.
 
+The IQE Reviewer 6a `promptSections` define role identity, boundaries, review procedure, checks, decisions, and tool guidance; its legacy `prompt` is empty. Gateway provides shared execution and mandatory reporting rules, and generates output guidance from `outputSchema`. Existing saved prompts are retained; users can explicitly adopt project prompt defaults in the editor. See [modular prompts](../../../docs/prompt-sections.md).
+
 The IQE Reviewer 6a prompt follows the original project requirements for the Fix Validation gate: review the fix, test results and evidence; assess regression risk; approve the fix or return it for rework. It separates 4a remediation from 5a verification and 6a review, with evidence-gap decisions and business fields following the existing Gateway report contract. Every decision must be submitted through `report_result`, with acceptance confirmed before completion. Updating the file changes defaults for fresh profiles; existing saved prompts remain editable and are not overwritten automatically.
 
 ## Gate 6a report contract

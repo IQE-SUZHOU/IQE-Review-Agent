@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import type {PromptSnapshot} from './presets/prompts.js'
 import type {Run} from './runs.js'
 import type { Outbound } from './transport/index.js'
 export class Store {
@@ -14,6 +15,7 @@ export class Store {
    CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, key TEXT NOT NULL, session TEXT NOT NULL, decision TEXT NOT NULL, evidence TEXT NOT NULL, created_at TEXT NOT NULL);
    CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, data TEXT NOT NULL);
    CREATE INDEX IF NOT EXISTS runs_started ON runs(json_extract(data,'$.startedAt') DESC);
+   CREATE TABLE IF NOT EXISTS run_prompts (run_id TEXT PRIMARY KEY, data TEXT NOT NULL);
    CREATE INDEX IF NOT EXISTS audit_key ON audit(key);`)
   if(!hadRuns){
    // Recover existing result-to-session links without replaying messages or inventing preset identity.
@@ -31,6 +33,8 @@ export class Store {
   const row=this.db.prepare('SELECT result FROM results WHERE session=?').get(id)
   return row?JSON.parse(String(row.result)):null
  }
+ saveRunPrompt(id:string,snapshot:PromptSnapshot){this.db.prepare('INSERT OR IGNORE INTO run_prompts VALUES(?,?)').run(id,JSON.stringify(snapshot))}
+ runPrompt(id:string):PromptSnapshot|null{const row=this.db.prepare('SELECT data FROM run_prompts WHERE run_id=?').get(id);return row?JSON.parse(String(row.data)):null}
  startRun(run:Run){this.db.prepare('INSERT INTO runs VALUES(?,?)').run(run.id,JSON.stringify(run))}
  getRun(id:string):Run|undefined{const row=this.db.prepare('SELECT data FROM runs WHERE id=?').get(id);return row?JSON.parse(String(row.data)):undefined}
  finishRun(id:string,status:string,error:string|null=null){const run=this.getRun(id);if(run)this.db.prepare('UPDATE runs SET data=? WHERE id=?').run(JSON.stringify({...run,status,error,finishedAt:new Date().toISOString()}),id)}

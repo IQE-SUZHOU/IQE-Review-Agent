@@ -1,3 +1,4 @@
+import {PromptEditor} from './prompt-editor'
 import {useEffect,useState} from 'react'
 import {Alert,Button,Checkbox,Form,Input,Space,Tabs,Typography} from '@arco-design/web-react'
 import {useRemote} from '../api'
@@ -21,7 +22,7 @@ export function ToolPicker({value,onChange}:{value:string[];onChange:(tools:stri
 export function PresetFields({value,onChange,onValidationChange}:{value:Preset;onChange:(value:Preset)=>void;onValidationChange:(error:string)=>void}){
  return <Tabs defaultActiveTab="general" destroyOnHide={false} className="preset-editor-tabs">
   <Tabs.TabPane key="general" title="General"><Form layout="vertical"><Form.Item label="Display name" required><Input value={value.name} onChange={name=>onChange({...value,name})}/></Form.Item><Form.Item label="Description"><Input value={value.description} onChange={description=>onChange({...value,description})}/></Form.Item></Form><ModelFields value={value} onChange={onChange}/></Tabs.TabPane>
-  <Tabs.TabPane key="instructions" title="System prompt"><Form layout="vertical"><Form.Item label="System instructions" required><Input.TextArea aria-label="System instructions" value={value.prompt} onChange={prompt=>onChange({...value,prompt})} autoSize={{minRows:12,maxRows:20}} placeholder="Describe the agent's task and ask it to submit through report_result."/></Form.Item></Form></Tabs.TabPane>
+  <Tabs.TabPane key="instructions" title="System prompt"><PromptEditor value={value} onChange={onChange}/></Tabs.TabPane>
   <Tabs.TabPane key="output" title="Output"><OutputSchemaEditor value={value.outputSchema??{type:'object'}} onChange={outputSchema=>onChange({...value,outputSchema})} onValidationChange={onValidationChange}/></Tabs.TabPane>
   <Tabs.TabPane key="tools" title="Optional tools"><ToolPicker value={value.tools} onChange={tools=>onChange({...value,tools})}/></Tabs.TabPane>
  </Tabs>

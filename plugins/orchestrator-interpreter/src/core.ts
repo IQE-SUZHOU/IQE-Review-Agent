@@ -1,3 +1,4 @@
+import type {PromptSnapshot} from './presets/prompts.js'
 import {createHash,randomUUID} from 'node:crypto'
 import {z} from 'zod'
 import {Diagnostics,errorDetails} from './shared/index.js'
@@ -18,7 +19,7 @@ export const processorSchema=z.object({enabled:z.boolean(),debugMode:z.boolean()
  .refine(v=>{const queues=v.routes.filter(r=>r.enabled&&r.queue).map(r=>r.queue);return new Set(queues).size===queues.length},'Different roles must use independent receive queues')
 export type Route=z.infer<typeof routeSchema>
 export type ProcessorSettings=z.infer<typeof processorSchema>
-export interface Execution{preset:string;input:unknown;command?:ReviewCommand;sessionId:string;signal:AbortSignal}
+export interface Execution{preset:string;input:unknown;command?:ReviewCommand;sessionId:string;signal:AbortSignal;recordPrompt?:(snapshot:PromptSnapshot)=>void}
 export type Executor=(request:Execution)=>Promise<unknown>
 export function roleForSubscription(roles:Route[],subscription:string):Route{
  const rolesForQueue=roles.filter(role=>role.enabled&&role.subscription===subscription)
@@ -72,7 +73,7 @@ export class Processor{
     this.diagnostics.add('role_selected',{role:route.id,preset:route.preset,adapter:route.adapter,input})
     if(remaining<=0&&command){status='expired';executionError={code:'timeout',message:'Command TTL elapsed'};response=result(command,{error:executionError},route.resultSource)}
     else{
-     const value=await this.execute({preset:route.preset,input,command,sessionId,signal})
+     const value=await this.execute({preset:route.preset,input,command,sessionId,signal,recordPrompt:snapshot=>this.store.saveRunPrompt(sessionId,snapshot)})
      response=command?result(command,value,route.resultSource):value
     }
    }catch(error){

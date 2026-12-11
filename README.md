@@ -11,7 +11,7 @@ This repository includes **IQE Reviewer 6a**, an independent fix-validation Agen
 | Capability | Configuration |
 | --- | --- |
 | Agent roles | Bind each receive subscription to one fixed preset and reply destination. |
-| Agent Presets | Set system instructions, model, reasoning effort, optional tools, and Output schema. |
+| Agent Presets | Set modular system instructions, model, reasoning effort, optional tools, and Output schema. |
 | Tool access and skills | Choose available tools and reusable instructions for each Agent. |
 | Model providers | Connect model APIs and make their catalogs available to presets. |
 | Plugin extensions | Integrate additional tools and services through the DSH extension framework. |
@@ -137,7 +137,7 @@ See [startup overlays, precedence, activation, and configuration inspection](doc
 | Page | Purpose |
 | --- | --- |
 | **Dashboard** (`/`) | Connection readiness, active execution count, running tasks, and recent events. |
-| **Runs** (`/runs`) | Search executions; inspect the final Markdown **Summary**, chronological **Turns**, and persisted JSON **Response**. |
+| **Runs** (`/runs`) | Search executions; inspect the final Markdown **Summary**, chronological **Turns**, persisted JSON **Response**, and the captured **Prompt** version. |
 | **Agents -> Agent roles** | Fixed queue-to-preset bindings and live MQ subscription status. |
 | **Agents -> Agent Presets** | Cards and an editor with **General**, **System prompt**, **Output**, and **Optional tools** tabs. |
 | **Agents -> Skills** | Manage reusable instructions and browse the DSH skill catalog. |
@@ -154,6 +154,7 @@ Pages update automatically, with paused configuration polling while editing role
 | --- | --- |
 | Reviewer scope, checks, and decisions | [IQE Reviewer 6a](docs/reviewer-6a.md) |
 | Web configuration and startup overlays | [Configuration guide](docs/guide.md) |
+| Prompt sections, preview, and task version snapshots | [Modular prompts](docs/prompt-sections.md) |
 | Required fields and report acceptance | [Output schemas](docs/output-schema.md) |
 | MQ headers, envelopes, and reply destinations | [Protocol](docs/protocol.md) |
 | Persistence, redelivery, and repository layout | [Architecture](docs/architecture.md) |

@@ -11,7 +11,7 @@ LAI Gateway 是面向 LAI 项目中 MQ 驱动的多 Agent 系统设计的可扩�
 | 能力 | 配置内容 |
 | --- | --- |
 | Agent 角色 | 将每个接收订阅绑定到一个固定预设和回复目的地。 |
-| Agent 预设 | 配置系统提示词、模型、推理强度、可选工具和输出 Schema。 |
+| Agent 预设 | 配置模块化系统提示词、模型、推理强度、可选工具和输出 Schema。 |
 | 工具权限与技能 | 为每个 Agent 选择可用工具和可复用指令。 |
 | 模型服务 | 接入模型 API，并让预设使用对应模型目录。 |
 | 插件扩展 | 通过 DSH 扩展框架集成更多工具和服务。 |
@@ -137,7 +137,7 @@ REVIEWER_DSH_HOME=.runtime/deployment/dsh npm start -- --patch "$LAI_CONFIG_FILE
 | 页面 | 用途 |
 | --- | --- |
 | **Dashboard**（`/`） | 展示连接就绪状态、活动执行数量、运行中任务和近期事件。 |
-| **Runs**（`/runs`） | 搜索执行记录，查看最终 Markdown **Summary**、按时间排列的 **Turns**，以及持久化 JSON **Response**。 |
+| **Runs**（`/runs`） | 搜索执行记录，查看最终 Markdown **Summary**、按时间排列的 **Turns**，持久化 JSON **Response**，以及任务使用的 **Prompt** 版本快照。 |
 | **Agents -> Agent roles** | 配置队列与预设的固定绑定，查看实时 MQ 订阅状态。 |
 | **Agents -> Agent Presets** | 通过卡片及编辑器配置 **General**、**System prompt**、**Output** 和 **Optional tools**。 |
 | **Agents -> Skills** | 管理可复用指令，浏览 DSH 技能目录。 |
@@ -156,6 +156,7 @@ REVIEWER_DSH_HOME=.runtime/deployment/dsh npm start -- --patch "$LAI_CONFIG_FILE
 | --- | --- |
 | Reviewer 职责、检查项和决策 | [IQE Reviewer 6a](docs/reviewer-6a.md) |
 | Web 配置与启动配置覆盖 | [配置指南](docs/guide.md) |
+| 提示词分段、预览与任务版本快照 | [模块化提示词](docs/prompt-sections.md) |
 | 必填字段与报告接受机制 | [输出 Schema](docs/output-schema.md) |
 | MQ headers、消息封装和回复目的地 | [协议](docs/protocol.md) |
 | 持久化、重新投递和仓库结构 | [架构](docs/architecture.md) |
