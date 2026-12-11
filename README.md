@@ -14,7 +14,7 @@ npm start -- --no-open
 Open the **LAI Gateway** authenticated launch URL printed by the launcher. The default address is `http://127.0.0.1:3080/`.
 
 - **Dashboard** (`/`): live connection status, active execution count, up to five running tasks with elapsed time and links to Runs, and recent events.
-- **Runs** (`/runs`): search task, subtask, message, correlation, session, or idempotency IDs and read chronological input, assistant replies, and tool activity grouped into collapsible turns with status and event counts.
+- **Runs** (`/runs`): search task, subtask, message, correlation, session, or idempotency IDs and inspect Summary, Turns, and Response tabs. Summary renders the final task document as Markdown; Turns shows chronological input, assistant replies, and tool activity; Response shows the exact persisted orchestrator JSON and MQ metadata.
 - **Configuration wizard** (`/setup`, opened from About): connect a broker, select or create a preset, configure queues, and review before applying.
 - **Agents → Agent roles / Agent Presets / Skills** and **Connections -> MQ Connection**: manage existing configuration through shared Arco Design forms and dialogs.
 - **Connections -> Model Providers** (`/models`): configure provider endpoints, protocols, write-only API keys, and model catalogs.

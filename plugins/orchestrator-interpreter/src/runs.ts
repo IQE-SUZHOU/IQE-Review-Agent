@@ -16,15 +16,15 @@ export function registerRuns(ctx:Context,directory:()=>string){
  readApi(ctx,'/gateway-api/run-history',async req=>{
   const query=new URL(req.url??'/','http://localhost').searchParams,id=query.get('id')
   if(!id)throw new ApiError(400,'A run ID is required')
-  const run=withStore(store=>store.getRun(id));if(!run)throw new ApiError(404,'Run not found')
+  const {run,response}=withStore(store=>({run:store.getRun(id),response:store.responseForRun(id)}));if(!run)throw new ApiError(404,'Run not found')
   const before=query.has('beforeSeq')?Number(query.get('beforeSeq')):undefined,cut=query.has('throughSeq')?Number(query.get('throughSeq')):undefined
   if([before,cut].some(value=>value!==undefined&&(!Number.isInteger(value)||value<0)))throw new ApiError(400,'Invalid history cursor')
-  if(!run.sessionId)return {run,records:[],hasMore:false,cursor:0,unavailable:'This command did not start an Agent session.'}
+  if(!run.sessionId)return {run,response,records:[],hasMore:false,cursor:0,unavailable:'This command did not start an Agent session.'}
   try{
    const page=await ctx.sessionController.events({address:{kind:'session',sessionId:SessionId(run.sessionId)},maxMessages:50,...(before===undefined?{}:{beforeSeq:before}),...(cut===undefined?{}:{throughSeq:cut})},AbortSignal.timeout(15000))
-   return {run,...page}
+   return {run,response,...page}
   }catch(error){
-   if(error&&typeof error==='object'&&'code' in error&&error.code==='session/not-found')return {run,records:[],hasMore:false,cursor:0,unavailable:'Session history is not available. The session may not have started or its history was removed.'}
+   if(error&&typeof error==='object'&&'code' in error&&error.code==='session/not-found')return {run,response,records:[],hasMore:false,cursor:0,unavailable:'Session history is not available. The session may not have started or its history was removed.'}
    throw error
   }
  })

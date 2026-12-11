@@ -49,3 +49,17 @@ test('active run summaries count all running tasks while limiting the list and e
   store.finishRun('active-5','ok');assert.equal(store.activeRuns().total,5);assert(!store.activeRuns().items.some(run=>run.id==='active-5'));assert.equal(store.getRun('active-4')?.status,'running')
  }finally{store.close();rmSync(directory,{recursive:true,force:true})}
 })
+test('stored responses match their exact execution, including expired runs without sessions',()=>{
+ const directory=mkdtempSync(join(tmpdir(),'gateway-run-response-')),store=new Store(directory)
+ try{
+  const first={exchange:'',routingKey:'isolated.reply',body:{header:{task_id:'task-a'},body:{verdict:'approve'}},messageId:'response-a',headers:{status:'ok'}}
+  const second={...first,body:{header:{task_id:'task-a'},body:{verdict:'reject'}},messageId:'response-b'}
+  store.save('role:v4:key-a','hash-a','execution-a',first,{})
+  store.save('role:v4:key-b','hash-b','execution-b',second,{})
+  store.save('role:expired','hash-expired','execution-expired',{...first,headers:{status:'expired'}},{})
+  assert.deepEqual(store.responseForRun('execution-a'),first)
+  assert.deepEqual(store.responseForRun('execution-b'),second)
+  assert.equal(store.responseForRun('execution-expired')?.headers?.status,'expired')
+  assert.equal(store.responseForRun('running-or-interrupted-execution'),null)
+ }finally{store.close();rmSync(directory,{recursive:true,force:true})}
+})

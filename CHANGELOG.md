@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Split Runs details into Summary, Turns, and Response tabs. Render one final task Markdown document separately from tool activity and expose the exact persisted orchestrator JSON and MQ metadata for each execution.
+
 ## 0.10.4 - 2026-12-11
 
 - Rename the Settings navigation group to Connections and use a link icon.

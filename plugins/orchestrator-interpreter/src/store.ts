@@ -27,6 +27,10 @@ export class Store {
   const row=this.db.prepare('SELECT * FROM results WHERE key=?').get(key)
   return row ? {fingerprint:String(row.fingerprint),session:String(row.session),result:JSON.parse(String(row.result))}:undefined
  }
+ responseForRun(id:string):Outbound|null{
+  const row=this.db.prepare('SELECT result FROM results WHERE session=?').get(id)
+  return row?JSON.parse(String(row.result)):null
+ }
  startRun(run:Run){this.db.prepare('INSERT INTO runs VALUES(?,?)').run(run.id,JSON.stringify(run))}
  getRun(id:string):Run|undefined{const row=this.db.prepare('SELECT data FROM runs WHERE id=?').get(id);return row?JSON.parse(String(row.data)):undefined}
  finishRun(id:string,status:string,error:string|null=null){const run=this.getRun(id);if(run)this.db.prepare('UPDATE runs SET data=? WHERE id=?').run(JSON.stringify({...run,status,error,finishedAt:new Date().toISOString()}),id)}
