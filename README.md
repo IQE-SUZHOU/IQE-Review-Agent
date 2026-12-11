@@ -13,11 +13,11 @@ npm start -- --no-open
 
 Open the **LAI Gateway** authenticated launch URL printed by the launcher. The default address is `http://127.0.0.1:3080/`.
 
-- **Dashboard** (`/`): live connection status and recent events.
+- **Dashboard** (`/`): live connection status, active execution count, up to five running tasks with elapsed time and links to Runs, and recent events.
 - **Runs** (`/runs`): search task, subtask, message, correlation, session, or idempotency IDs and read chronological input, assistant replies, and tool activity grouped into collapsible turns with status and event counts.
 - **Configuration wizard** (`/setup`, opened from About): connect a broker, select or create a preset, configure queues, and review before applying.
-- **Agents → Agent roles / Agent Presets / Skills** and **Settings -> Connection**: manage existing configuration through shared Arco Design forms and dialogs.
-- **Settings -> Model Providers** (`/models`): configure provider endpoints, protocols, write-only API keys, and model catalogs.
+- **Agents → Agent roles / Agent Presets / Skills** and **Connections -> MQ Connection**: manage existing configuration through shared Arco Design forms and dialogs.
+- **Connections -> Model Providers** (`/models`): configure provider endpoints, protocols, write-only API keys, and model catalogs.
 - **Debug**: enable **Debug menu** in About to show its navigation entry, then inspect raw messages, errors, results, and acknowledgement events inline.
 - **About**: actual package and runtime versions in a left-label/right-value list, plus a browser-local Debug menu switch; last in navigation.
 - **DSH** (`/dsh/`): native conversations, workspaces, and sessions.
@@ -28,13 +28,15 @@ The first authenticated Dashboard visit in a browser opens the wizard automatica
 
 New deployments start with MQ processing disabled. Queue topology and broker permissions must be provisioned by the orchestrator or broker administrator.
 
+See [the examples index](examples/README.md) for deployment overlays, protocol messages, business reports, and remote Agent accuracy evaluation cases.
+
 ## Configure from the command line
 
-Use [`examples/deployment.yml`](examples/deployment.yml) to configure the MQ broker and role-to-queue bindings at startup. The role uses the system-provided IQE Reviewer 6a preset; the deployment file does not redefine its prompt, tools, model, schema or ID. Copy it to an ignored location before adding credentials or editing deployment-specific values:
+Use [`examples/deployment/deployment.yml`](examples/deployment/deployment.yml) to configure the MQ broker and role-to-queue bindings at startup. The role uses the system-provided IQE Reviewer 6a preset; the deployment file does not redefine its prompt, tools, model, schema or ID. Copy it to an ignored location before adding credentials or editing deployment-specific values:
 
 ```sh
 mkdir -p .runtime
-cp examples/deployment.yml .runtime/deployment.yml
+cp examples/deployment/deployment.yml .runtime/deployment.yml
 # Edit .runtime/deployment.yml for your broker and queues.
 REVIEWER_DSH_HOME=.runtime/deployment/dsh npm start -- --patch .runtime/deployment.yml --no-open
 ```
@@ -155,3 +157,5 @@ The DSH sidebar includes the original native **LAI Gateway** configuration page.
 Open **Agents -> Skills** to create, edit, enable, or remove managed Markdown skills and browse the live DSH catalog. Managed definitions persist with the authenticated, revisioned Agent Preset settings. Built-in and filesystem definitions are read-only in this page; their source files are preserved.
 
 Enable the `skill` tool in an Agent Preset's allowed tools so its MQ workers can discover and load model-invocable skills. Creating a skill does not grant tools automatically. See [the configuration guide](docs/guide.md#skills).
+
+Pages update automatically: runtime views poll every two to four seconds, and configuration lists and catalogs every five seconds. Role and preset configuration polling pauses during editing; unsaved MQ settings retain their original revision for stale-write protection.

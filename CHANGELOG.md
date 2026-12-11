@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.10.4 - 2026-12-11
+
+- Rename the Settings navigation group to Connections and use a link icon.
+
+- Show a gently breathing, softly glowing green automatic-update indicator in page headers that respects reduced-motion preferences, with amber states for paused editing and automatic retries.
+- Replace page and model-catalog refresh buttons with automatic updates while preserving unsaved settings and editor revisions.
+
+- Use distinct branch, document and cloud icons for Agent roles, Agent Presets and Model Providers.
+- Label the shared broker settings page and navigation entry MQ Connection.
+- Show the real active execution count and up to five running tasks on Dashboard, with elapsed time and links to existing Runs history.
+- Add eight synthetic remote Gate 6a accuracy evaluation cases with separate inputs and expected judgments; organize deployment, v1 protocol, report and evaluation examples into documented directories.
+
 ## 0.10.3 - 2026-12-10
 
 - Split preset editing into General, System prompt, Output, and Optional tools tabs within the same dialog, retaining drafts and blocking save/next for invalid schema JSON.

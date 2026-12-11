@@ -3,7 +3,7 @@ import {Alert,Button,Descriptions,Empty,Input,Pagination,Space,Tag,Typography} f
 import {api,useRemote} from '../api'
 import {Conversation,type HistoryEvent} from '../components/conversation'
 import {ErrorNotice,LoadingState,PageHeader,Section} from '../components/shared'
-interface Run{id:string;role:string;preset:string;queue:string;taskId:string|null;subTaskId:string|null;stepId:string|null;attempt:number|null;messageId:string|null;deliveryMessageId:string|null;correlationId:string|null;idempotencyKey:string;sessionId:string|null;startedAt:string;finishedAt:string|null;status:string;error:string|null}
+import type {Run} from '../types'
 interface History{run:Run;records:{type:string;event:HistoryEvent}[];hasMore:boolean;cursor:number;unavailable?:string}
 const statusLabel:Record<string,string>={running:'Running',ok:'Completed',retryable:'Execution failed',expired:'Expired',interrupted:'Interrupted',failed:'Failed'}
 function RunStatus({run}:{run:Run}){return <Tag color={run.status==='ok'?'green':run.status==='running'?'arcoblue':run.status==='expired'?'orange':'red'}>{statusLabel[run.status]??run.status}</Tag>}
@@ -11,7 +11,7 @@ export function Runs(){
  const [search,setSearch]=useState(''),[page,setPage]=useState(1),[selected,setSelected]=useState(()=>new URLSearchParams(location.search).get('run')??'')
  const list=useRemote<{items:Run[];total:number}>('/gateway-api/runs?limit=20&offset='+((page-1)*20)+'&search='+encodeURIComponent(search),3000)
  function select(id:string){setSelected(id);history.replaceState(null,'','/runs?run='+encodeURIComponent(id))}
- return <><PageHeader title="Runs" description="Trace MQ task identifiers to Agent sessions and read their conversation history." actions={<Button onClick={list.reload}>Refresh</Button>}/><div className="runs-layout"><Section title="Executions"><Input.Search allowClear placeholder="Task, subtask, message, session or role" aria-label="Search executions" value={search} onChange={value=>{setSearch(value);setPage(1)}}/><ErrorNotice error={list.error}/><LoadingState loading={list.loading}>
+ return <><PageHeader autoRefresh={list.error?'error':'active'} title="Runs" description="Trace MQ task identifiers to Agent sessions and read their conversation history."/><div className="runs-layout"><Section title="Executions"><Input.Search allowClear placeholder="Task, subtask, message, session or role" aria-label="Search executions" value={search} onChange={value=>{setSearch(value);setPage(1)}}/><ErrorNotice error={list.error}/><LoadingState loading={list.loading}>
  <div className="run-list">{list.data?.items.map(run=><button key={run.id} className={'run-list-item'+(selected===run.id?' selected':'')} onClick={()=>select(run.id)}><div><strong>{run.taskId||run.messageId||run.id}</strong><RunStatus run={run}/></div><span>{run.role} · {run.subTaskId||run.stepId||run.preset}</span><time>{new Date(run.startedAt).toLocaleString()}</time></button>)}{!list.data?.items.length&&<Empty description="No matching runs"/>}</div>
  <Pagination simple size="small" current={page} pageSize={20} total={list.data?.total??0} onChange={setPage}/></LoadingState></Section>{selected?<RunDetail key={selected} id={selected}/>:<Section><Empty description="Select a run to view its conversation"/></Section>}</div></>
 }

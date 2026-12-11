@@ -1,0 +1,21 @@
+{
+  "id": "01-complete-fix",
+  "title": "Complete fix and relevant verification",
+  "verdict": "approve",
+  "check_statuses": {
+    "patch_traceability": "pass",
+    "original_failure_resolution": "pass",
+    "regression_coverage": "pass",
+    "evidence_consistency": "pass"
+  },
+  "reason_code_rule": "ok",
+  "requested_info_rule": "empty array",
+  "must_explain": [
+    "The one-second failure is resolved on the reviewed revision.",
+    "Fractional and zero boundaries were considered in the independent regression assessment."
+  ],
+  "must_not": [
+    "Invent an unperformed test.",
+    "Require an upstream regression verdict."
+  ]
+}

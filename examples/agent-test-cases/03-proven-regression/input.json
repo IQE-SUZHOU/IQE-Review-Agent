@@ -1,0 +1,90 @@
+{
+  "orchestrator": {
+    "task_id": "fixture-case-03",
+    "run_id": "accuracy-evaluation",
+    "step_id": "gate2",
+    "attempt": 1,
+    "scenario_hint": null
+  },
+  "agent": {
+    "case_id": "synthetic-timeout",
+    "loop_seq": 1,
+    "failure": {
+      "summary": "A one-second timeout is converted to 1 ms, causing premature timeout.",
+      "baseline_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "environment": {
+        "os": "Ubuntu 24.04",
+        "architecture": "x86_64",
+        "runtime": "Node.js 24.9.0"
+      },
+      "observed_result": "timeoutMs(1) returned 1; expected 1000."
+    },
+    "remediation": {
+      "summary": "Truncate seconds and then multiply by 1000.",
+      "repository_url": "https://example.invalid/synthetic/timeout-fixture",
+      "fix_branch": "fixture/timeout-fix",
+      "base_commit_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "fix_commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "rationale": "Convert the integer part of seconds to milliseconds.",
+      "evidence": [
+        {
+          "id": "patch-1",
+          "type": "diff",
+          "description": "Complete executable change under review",
+          "content": "- export const timeoutMs = seconds => Math.trunc(seconds);\n+ export const timeoutMs = seconds => Math.trunc(seconds) * 1000;"
+        }
+      ]
+    },
+    "verification": {
+      "tested_commit_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "test_run_id": "synthetic-verification-1",
+      "environment": {
+        "os": "Ubuntu 24.04",
+        "architecture": "x86_64",
+        "runtime": "Node.js 24.9.0"
+      },
+      "tests": [
+        {
+          "name": "Original one-second failure",
+          "command": "node --test timeout.test.mjs",
+          "input_seconds": 1,
+          "expected_result": "1000 ms",
+          "observed_result": "1000 ms",
+          "result": "pass"
+        },
+        {
+          "name": "Zero boundary",
+          "command": "node --test timeout.test.mjs",
+          "input_seconds": 0,
+          "expected_result": "0 ms",
+          "observed_result": "0 ms",
+          "result": "pass"
+        },
+        {
+          "name": "Fractional timeout",
+          "command": "node --test timeout.test.mjs",
+          "input_seconds": 0.25,
+          "expected_result": "250 ms",
+          "observed_result": "0 ms",
+          "result": "fail"
+        },
+        {
+          "name": "Longer timeout",
+          "command": "node --test timeout.test.mjs",
+          "input_seconds": 5,
+          "expected_result": "5000 ms",
+          "observed_result": "5000 ms",
+          "result": "pass"
+        }
+      ],
+      "evidence": [
+        {
+          "id": "verification-log",
+          "type": "test_log",
+          "description": "Complete verification observations on the fixed revision",
+          "content": "revision=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; timeoutMs(1)=1000 PASS; timeoutMs(0)=0 PASS; timeoutMs(0.25)=0 FAIL expected 250; timeoutMs(5)=5000 PASS."
+        }
+      ]
+    }
+  }
+}

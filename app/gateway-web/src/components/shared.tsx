@@ -1,7 +1,7 @@
 import type {ReactNode} from 'react'
 import {Alert,Button,Card,Empty,Modal,Space,Spin,Tag,Tooltip,Typography} from '@arco-design/web-react'
 import type {RoleStatus} from '../types'
-export function PageHeader({title,description,actions}:{title:string;description:string;actions?:ReactNode}){return <header className="page-header"><div><Typography.Title heading={3}>{title}</Typography.Title><Typography.Text type="secondary">{description}</Typography.Text></div><Space wrap>{actions}</Space></header>}
+export function PageHeader({title,description,actions,autoRefresh}:{title:string;description:string;actions?:ReactNode;autoRefresh?:'active'|'paused'|'error'}){return <header className="page-header"><div><Typography.Title heading={3}>{title}</Typography.Title><Typography.Text type="secondary">{description}</Typography.Text></div><Space wrap>{autoRefresh&&<span className={"auto-refresh-status auto-refresh-"+autoRefresh} role="status"><span className="status-dot"/>{autoRefresh==='paused'?'Updates paused while editing':autoRefresh==='error'?'Retrying automatically':'Auto refresh'}</span>}{actions}</Space></header>}
 export function Section({title,extra,children}:{title?:string;extra?:ReactNode;children:ReactNode}){return <Card title={title} extra={extra} className="section-card">{children}</Card>}
 export function StatusTag({status}:{status?:Partial<RoleStatus>}){const color=status?.tone==='success'?'green':status?.tone==='warning'?'orange':status?.tone==='error'?'red':undefined;return <Tag color={color} title={status?.detail}><span className="status-dot"/>{status?.label||'Checking'}</Tag>}
 export function ErrorNotice({error}:{error?:string}){return error?<Alert type="error" content={error} className="error-notice"/>:null}

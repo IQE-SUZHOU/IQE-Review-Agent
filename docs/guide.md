@@ -12,7 +12,7 @@ The **LAI Gateway** entry in the DSH sidebar opens the original native tabbed co
 
 ## MQ Transport
 
-Open **Settings -> Connection** in the Arco application.
+Open **Connections -> MQ Connection** in the Arco application.
 
 Configure the shared broker host, port, vhost, username, password, and TLS. Enter the host without a protocol prefix. The default vhost is `ci`. TLS commonly uses port 5671 and system certificate verification.
 
@@ -70,7 +70,7 @@ Saving uses the revision captured when the editor opens. Concurrent edits return
 
 ## Model Providers
 
-Open **Settings -> Model Providers** (`/models`). Use **Add provider** to select an installed provider or create a custom API route. Custom routes require a unique lowercase hyphenated ID, HTTP(S) endpoint, protocol, and explicit model IDs. Existing provider IDs remain unchanged. Installed provider catalogs can be inherited; optional model names, token capacities, and image input can also be configured. **Discover models** interrogates the endpoint or its DSH catalog without running inference.
+Open **Connections -> Model Providers** (`/models`). Use **Add provider** to select an installed provider or create a custom API route. Custom routes require a unique lowercase hyphenated ID, HTTP(S) endpoint, protocol, and explicit model IDs. Existing provider IDs remain unchanged. Installed provider catalogs can be inherited; optional model names, token capacities, and image input can also be configured. **Discover models** interrogates the endpoint or its DSH catalog without running inference.
 
 The built-in DeepSeek provider uses the Messages API, with `https://api.deepseek.com/anthropic` as its official endpoint. Configure a separate custom provider for an OpenAI-compatible DeepSeek gateway. Other installed providers retain their native authentication and protocol defaults unless explicitly changed.
 

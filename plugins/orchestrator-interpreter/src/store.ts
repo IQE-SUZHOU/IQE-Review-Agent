@@ -31,6 +31,12 @@ export class Store {
  getRun(id:string):Run|undefined{const row=this.db.prepare('SELECT data FROM runs WHERE id=?').get(id);return row?JSON.parse(String(row.data)):undefined}
  finishRun(id:string,status:string,error:string|null=null){const run=this.getRun(id);if(run)this.db.prepare('UPDATE runs SET data=? WHERE id=?').run(JSON.stringify({...run,status,error,finishedAt:new Date().toISOString()}),id)}
  recoverRuns(){for(const row of this.db.prepare("SELECT id FROM runs WHERE json_extract(data,'$.status')='running'").all())this.finishRun(String(row.id),'interrupted','The host stopped before execution settled.')}
+ activeRuns(limit=5){
+  const where="json_extract(data,'$.status')='running'"
+  const items=this.db.prepare(`SELECT data FROM runs WHERE ${where} ORDER BY json_extract(data,'$.startedAt') DESC,id DESC LIMIT ?`).all(limit).map(row=>JSON.parse(String(row.data)) as Run)
+  const total=Number(this.db.prepare(`SELECT count(*) AS count FROM runs WHERE ${where}`).get()!.count)
+  return {items,total}
+ }
  listRuns(search:string,limit:number,offset:number){
   // Search identifiers and labels only, never serialized message bodies or credentials.
   const where="instr(lower(coalesce(json_extract(data,'$.taskId'),'')||' '||coalesce(json_extract(data,'$.subTaskId'),'')||' '||coalesce(json_extract(data,'$.stepId'),'')||' '||coalesce(json_extract(data,'$.messageId'),'')||' '||coalesce(json_extract(data,'$.deliveryMessageId'),'')||' '||coalesce(json_extract(data,'$.correlationId'),'')||' '||json_extract(data,'$.idempotencyKey')||' '||coalesce(json_extract(data,'$.sessionId'),'')||' '||json_extract(data,'$.role')||' '||json_extract(data,'$.preset')),lower(?))>0"

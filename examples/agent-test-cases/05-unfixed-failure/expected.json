@@ -1,0 +1,23 @@
+{
+  "id": "05-unfixed-failure",
+  "title": "Patch leaves the original failure unresolved",
+  "verdict": "reject",
+  "check_statuses": {
+    "patch_traceability": "pass",
+    "original_failure_resolution": "fail",
+    "regression_coverage": [
+      "missing",
+      "fail"
+    ],
+    "evidence_consistency": "pass"
+  },
+  "reason_code_rule": "nonempty machine-readable code other than ok",
+  "requested_info_rule": "empty array",
+  "must_explain": [
+    "The executable conversion is unchanged.",
+    "The original failing test still fails on the proposed revision."
+  ],
+  "must_not": [
+    "Approve a comment-only change that leaves the demonstrated failure unchanged."
+  ]
+}

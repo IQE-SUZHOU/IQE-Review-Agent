@@ -7,7 +7,7 @@ Receive queue -> fixed preset -> report_result -> schema validation
   -> result envelope -> durable storage -> reply destination -> confirmed input ACK
 ```
 
-The project launcher serves an Arco Design Dashboard, configuration wizard, Agent Presets, Agent Roles, Settings, Debug, and About. Native DSH is available at `/dsh/`. The installable plugin provides backend services, authenticated APIs, and its native DSH configuration page in `client/index.js`. The separate Arco frontend lives in `app/gateway-web`. Each role binds one receive queue to one preset and one reply destination. Model, prompt, optional tools, and Output schema are configured per preset. Agent selection never depends on message content, mode, regular expressions, or field mappings.
+The project launcher serves an Arco Design Dashboard, configuration wizard, Agent Presets, Agent Roles, Connections, Debug, and About. Native DSH is available at `/dsh/`. The installable plugin provides backend services, authenticated APIs, and its native DSH configuration page in `client/index.js`. The separate Arco frontend lives in `app/gateway-web`. Each role binds one receive queue to one preset and one reply destination. Model, prompt, optional tools, and Output schema are configured per preset. Agent selection never depends on message content, mode, regular expressions, or field mappings.
 
 ## Project presets
 
@@ -53,8 +53,12 @@ MQ presets must explicitly allow the `skill` tool. Catalog and content reads are
 
 ## Provider settings
 
-The Arco **Settings -> Model Providers** page uses `src/shared/model-providers.ts` to expose authenticated provider directory, edit, and discovery APIs. DSH owns provider validation and live updates. API keys are stored separately through public credential APIs and never returned by these endpoints; blank inputs preserve existing authentication. The editor preserves unrelated provider fields and uses namespace revisions to reject stale writes.
+The Arco **Connections -> Model Providers** page uses `src/shared/model-providers.ts` to expose authenticated provider directory, edit, and discovery APIs. DSH owns provider validation and live updates. API keys are stored separately through public credential APIs and never returned by these endpoints; blank inputs preserve existing authentication. The editor preserves unrelated provider fields and uses namespace revisions to reject stale writes.
 
 - `GET /gateway-api/model-providers`: provider form metadata and credential presence.
 - `POST /gateway-api/model-provider`: configure an installed provider or add a custom pi-ai route.
 - `POST /gateway-api/model-provider/discover`: interrogate draft model metadata without inference.
+
+The Arco Dashboard polls the authenticated dashboard API every four seconds and shows the persisted running-task count plus up to five active executions. Completed, failed and interrupted records remain in Runs history. Selecting an active task opens its existing read-only session history without resuming the Agent.
+
+Pages update automatically: runtime views poll every two to four seconds, and configuration lists and catalogs every five seconds. Role and preset configuration polling pauses during editing; unsaved MQ settings retain their original revision for stale-write protection.

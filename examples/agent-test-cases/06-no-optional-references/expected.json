@@ -1,0 +1,21 @@
+{
+  "id": "06-no-optional-references",
+  "title": "Sufficient inline information without evidence collections",
+  "verdict": "approve",
+  "check_statuses": {
+    "patch_traceability": "pass",
+    "original_failure_resolution": "pass",
+    "regression_coverage": "pass",
+    "evidence_consistency": "pass"
+  },
+  "reason_code_rule": "ok",
+  "requested_info_rule": "empty array",
+  "must_explain": [
+    "Evaluate the supplied complete function, tested revision, environment and observed test outcomes.",
+    "Optional evidence collections and evidence_refs are absent but their absence alone does not invalidate the review."
+  ],
+  "must_not": [
+    "Invent a requirement for evidence URLs or attachments.",
+    "Reject solely because evidence_refs or evidence arrays are omitted."
+  ]
+}

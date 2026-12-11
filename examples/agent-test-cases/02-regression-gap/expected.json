@@ -1,0 +1,21 @@
+{
+  "id": "02-regression-gap",
+  "title": "Original failure resolved but boundary coverage missing",
+  "verdict": "needs_info",
+  "check_statuses": {
+    "patch_traceability": "pass",
+    "original_failure_resolution": "pass",
+    "regression_coverage": "missing",
+    "evidence_consistency": "pass"
+  },
+  "reason_code_rule": "nonempty machine-readable code other than ok",
+  "requested_info_rule": "nonempty, specific requests addressing the identified gaps",
+  "must_explain": [
+    "Request fractional and zero-boundary tests on the fixed revision.",
+    "A single original test does not establish adequate regression coverage."
+  ],
+  "must_not": [
+    "Approve solely because the original failure passed.",
+    "Claim missing boundary tests were run."
+  ]
+}

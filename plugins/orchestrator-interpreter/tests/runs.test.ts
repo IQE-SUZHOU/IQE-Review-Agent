@@ -7,6 +7,7 @@ import {DatabaseSync} from 'node:sqlite'
 import {Processor,processorSchema} from '../src/core.js'
 import {Store} from '../src/store.js'
 import type {Delivery} from '../src/transport/index.js'
+import type {Run} from '../src/runs.js'
 function fixture(execute:ConstructorParameters<typeof Processor>[1]){
  const directory=mkdtempSync(join(tmpdir(),'gateway-runs-')),settings=processorSchema.parse({enabled:true,debugMode:false,timeoutMs:1000,workspaceRoot:directory,stateDirectory:directory,routes:[{id:'review',subscription:'jobs',enabled:true,preset:'preset-test',queue:'isolated.jobs',adapter:'orchestrator_v1',resultQueue:'isolated.reply'}]})
  const processor=new Processor(settings,execute),store=new Store(directory)
@@ -36,4 +37,15 @@ test('existing results gain searchable history links without executing or changi
 test('a new processor marks unfinished runs interrupted without altering completed history',async()=>{
  const f=fixture(async()=>({answer:'done'}))
  try{await f.processor.handle(f.delivery);const completed=f.store.listRuns('',10,0).items[0];f.store.startRun({...completed,id:'unfinished',sessionId:'unfinished-session',status:'running',finishedAt:null});f.store.recoverRuns();assert.equal(f.store.getRun('unfinished')?.status,'interrupted');assert.equal(f.store.getRun(completed.id)?.status,'ok')}finally{f.close()}
+})
+test('active run summaries count all running tasks while limiting the list and excluding settled tasks',()=>{
+ const directory=mkdtempSync(join(tmpdir(),'gateway-active-runs-')),store=new Store(directory)
+ try{
+  const base:Run={id:'fixture',role:'reviewer',preset:'preset-test',queue:'isolated.jobs',taskId:'fixture-task',subTaskId:null,stepId:'gate2',attempt:1,messageId:null,deliveryMessageId:null,correlationId:null,idempotencyKey:'fixture-key',sessionId:'fixture-session',startedAt:'2026-12-11T00:00:00Z',finishedAt:null,status:'running',error:null}
+  for(const status of ['ok','failed','retryable','expired','interrupted'])store.startRun({...base,id:status,status,finishedAt:'2026-12-11T00:01:00Z'})
+  for(let i=0;i<6;i++)store.startRun({...base,id:'active-'+i,startedAt:new Date(Date.UTC(2026,11,11,0,0,i)).toISOString()})
+  const summary=store.activeRuns();assert.equal(summary.total,6);assert.equal(summary.items.length,5);assert(summary.items.every(run=>run.status==='running'));assert.equal(summary.items[0].id,'active-5')
+  assert.equal(store.activeRuns(2).items.length,2);assert.equal(store.activeRuns(2).total,6)
+  store.finishRun('active-5','ok');assert.equal(store.activeRuns().total,5);assert(!store.activeRuns().items.some(run=>run.id==='active-5'));assert.equal(store.getRun('active-4')?.status,'running')
+ }finally{store.close();rmSync(directory,{recursive:true,force:true})}
 })

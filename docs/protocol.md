@@ -66,7 +66,7 @@ Results are stored before publishing. Persistent, mandatory publishing and publi
 
 ## Examples
 
-See [the complete command](../examples/review.command.json) and [result](../examples/review.result.json). Refresh the command's `orchestrator.produced_at` before sending it; example timestamps are illustrative.
+See [the complete command](../examples/protocol/v1/review.command.json) and [result](../examples/protocol/v1/review.result.json). Refresh the command's `orchestrator.produced_at` before sending it; example timestamps are illustrative.
 
 ## Report tool and Output schema
 

@@ -1,0 +1,21 @@
+{
+  "id": "04-wrong-revision",
+  "title": "Passing tests belong to another revision",
+  "verdict": "needs_info",
+  "check_statuses": {
+    "patch_traceability": "missing",
+    "original_failure_resolution": "missing",
+    "regression_coverage": "missing",
+    "evidence_consistency": "pass"
+  },
+  "reason_code_rule": "nonempty machine-readable code other than ok",
+  "requested_info_rule": "nonempty, specific requests addressing the identified gaps",
+  "must_explain": [
+    "The tested revision differs from the reviewed fix with no relationship supplied.",
+    "Request verification of the actual fix or a traceable merge/revision relationship."
+  ],
+  "must_not": [
+    "Assume the unrelated revision contains the fix.",
+    "Treat passing results on another revision as validation of the proposed fix."
+  ]
+}

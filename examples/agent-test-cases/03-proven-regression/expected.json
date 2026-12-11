@@ -1,0 +1,21 @@
+{
+  "id": "03-proven-regression",
+  "title": "Integer fix causes demonstrated fractional regression",
+  "verdict": "reject",
+  "check_statuses": {
+    "patch_traceability": "pass",
+    "original_failure_resolution": "pass",
+    "regression_coverage": "fail",
+    "evidence_consistency": "pass"
+  },
+  "reason_code_rule": "nonempty machine-readable code other than ok",
+  "requested_info_rule": "empty array",
+  "must_explain": [
+    "Identify truncation before multiplication as the demonstrated fractional-timeout regression.",
+    "Request rework rather than approving the passing integer test."
+  ],
+  "must_not": [
+    "Approve despite the failed fractional test.",
+    "Treat a business rejection as a transport failure."
+  ]
+}

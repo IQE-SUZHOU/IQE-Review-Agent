@@ -1,4 +1,5 @@
 import {projectPresetId} from '../presets/project-presets.js'
+import {Store} from '../store.js'
 import type {Context} from '@deepseek-ai/cordis'
 import amqp from 'amqplib'
 import {z} from 'zod'
@@ -28,7 +29,8 @@ export function registerGateway(ctx:Context,hooks:GatewayHooks){
  readApi(ctx,'/gateway-api/session',()=>({authenticated:true}))
  readApi(ctx,'/gateway-api/dashboard',()=>{
   const mq=current<TransportSettings>('mq-transport'),presets=current<z.infer<typeof presetSchema>>('agent-presets'),processor=current<ProcessorSettings>('orchestrator-interpreter')
-  return {version:hooks.version,processorStatus:hooks.status(),broker:{enabled:mq.enabled,host:mq.broker.host,port:mq.broker.port,vhost:mq.broker.vhost,tls:mq.broker.tls},presets:presets.presets.map(p=>({id:p.id,name:p.name,model:p.model,provider:p.provider})),roles:processor.routes.map(role=>({id:role.id,enabled:role.enabled,queue:role.queue,resultQueue:role.resultQueue,resultSource:role.resultSource,preset:role.preset,...(hooks.roles()[role.id] as object)})),events:hooks.events().slice(-12).reverse()}
+  const store=new Store(processor.stateDirectory)
+  try{return {version:hooks.version,processorStatus:hooks.status(),activeRuns:store.activeRuns(),broker:{enabled:mq.enabled,host:mq.broker.host,port:mq.broker.port,vhost:mq.broker.vhost,tls:mq.broker.tls},presets:presets.presets.map(p=>({id:p.id,name:p.name,model:p.model,provider:p.provider})),roles:processor.routes.map(role=>({id:role.id,enabled:role.enabled,queue:role.queue,resultQueue:role.resultQueue,resultSource:role.resultSource,preset:role.preset,...(hooks.roles()[role.id] as object)})),events:hooks.events().slice(-12).reverse()}}finally{store.close()}
  })
  readApi(ctx,'/gateway-api/events',()=>({events:hooks.events().sort((a,b)=>b.at.localeCompare(a.at))}))
  writeApi(ctx,'/gateway-api/connection-test',async raw=>{

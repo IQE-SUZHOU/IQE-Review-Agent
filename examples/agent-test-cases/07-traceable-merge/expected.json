@@ -1,0 +1,20 @@
+{
+  "id": "07-traceable-merge",
+  "title": "CI merge revision has a demonstrated relationship to the fix",
+  "verdict": "approve",
+  "check_statuses": {
+    "patch_traceability": "pass",
+    "original_failure_resolution": "pass",
+    "regression_coverage": "pass",
+    "evidence_consistency": "pass"
+  },
+  "reason_code_rule": "ok",
+  "requested_info_rule": "empty array",
+  "must_explain": [
+    "The tested SHA differs but the supplied merge provenance links it to the reviewed fix.",
+    "Use the supplied resulting function and test outcomes when assessing the merge revision."
+  ],
+  "must_not": [
+    "Reject or request the exact same SHA solely because CI tested a traceable merge commit."
+  ]
+}

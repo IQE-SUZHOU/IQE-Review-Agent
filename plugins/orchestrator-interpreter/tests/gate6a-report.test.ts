@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {ResultReport} from '../src/report.js'
 const preset=JSON.parse(readFileSync(new URL('../project-presets/iqe-reviewer-6a.json',import.meta.url),'utf8'))
-const example=()=>JSON.parse(readFileSync(new URL('../../../examples/gate6a.report.json',import.meta.url),'utf8'))
+const example=()=>JSON.parse(readFileSync(new URL('../../../examples/reports/gate6a.report.json',import.meta.url),'utf8'))
 function approve(){const report=example();report.verdict='approve';report.reason_code='ok';report.requested_info=[];report.checks.regression_coverage={status:'pass',reason:'Targeted boundary and adjacent behavior checks passed on the fixed revision.'};return report}
 function reject(){const report=approve();report.verdict='reject';report.reason_code='verification_failed';report.checks.original_failure_resolution={status:'fail',reason:'The original failure still occurs on the proposed fix revision.'};return report}
 test('Gate 6a accepts consistent decisions without mandatory evidence references',()=>{

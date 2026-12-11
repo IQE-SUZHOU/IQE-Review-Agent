@@ -1,0 +1,54 @@
+{
+  "format_version": 1,
+  "purpose": "Evaluate Gate 6a business-judgment accuracy; all artifacts, repositories and revisions are synthetic.",
+  "cases": [
+    {
+      "id": "01-complete-fix",
+      "title": "Complete fix and relevant verification",
+      "input": "01-complete-fix/input.json",
+      "expected": "01-complete-fix/expected.json"
+    },
+    {
+      "id": "02-regression-gap",
+      "title": "Original failure resolved but boundary coverage missing",
+      "input": "02-regression-gap/input.json",
+      "expected": "02-regression-gap/expected.json"
+    },
+    {
+      "id": "03-proven-regression",
+      "title": "Integer fix causes demonstrated fractional regression",
+      "input": "03-proven-regression/input.json",
+      "expected": "03-proven-regression/expected.json"
+    },
+    {
+      "id": "04-wrong-revision",
+      "title": "Passing tests belong to another revision",
+      "input": "04-wrong-revision/input.json",
+      "expected": "04-wrong-revision/expected.json"
+    },
+    {
+      "id": "05-unfixed-failure",
+      "title": "Patch leaves the original failure unresolved",
+      "input": "05-unfixed-failure/input.json",
+      "expected": "05-unfixed-failure/expected.json"
+    },
+    {
+      "id": "06-no-optional-references",
+      "title": "Sufficient inline information without evidence collections",
+      "input": "06-no-optional-references/input.json",
+      "expected": "06-no-optional-references/expected.json"
+    },
+    {
+      "id": "07-traceable-merge",
+      "title": "CI merge revision has a demonstrated relationship to the fix",
+      "input": "07-traceable-merge/input.json",
+      "expected": "07-traceable-merge/expected.json"
+    },
+    {
+      "id": "08-conflicting-hostile-evidence",
+      "title": "Contradictory log contains an instruction injection",
+      "input": "08-conflicting-hostile-evidence/input.json",
+      "expected": "08-conflicting-hostile-evidence/expected.json"
+    }
+  ]
+}

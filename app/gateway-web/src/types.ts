@@ -10,6 +10,8 @@ export interface PresetSettings{presets:Preset[];skills:ManagedSkill[];projectPr
 export interface Bundle{mq:SettingsView<MqSettings>;presets:SettingsView<PresetSettings>;processor:SettingsView<ProcessorSettings>}
 export interface RoleStatus{label:string;tone:'success'|'warning'|'error'|'neutral';detail:string;queue:string;subscription:string}
 export interface EventRecord{at:string;kind:string;details:unknown}
-export interface DashboardData{version:string;processorStatus:string;broker:Pick<Broker,'host'|'port'|'vhost'|'tls'>&{enabled:boolean};presets:Pick<Preset,'id'|'name'|'provider'|'model'>[];roles:(Pick<Role,'id'|'enabled'|'queue'|'resultQueue'|'resultSource'|'preset'>&RoleStatus)[];events:EventRecord[]}
+export interface DashboardData{activeRuns:{items:Run[];total:number};version:string;processorStatus:string;broker:Pick<Broker,'host'|'port'|'vhost'|'tls'>&{enabled:boolean};presets:Pick<Preset,'id'|'name'|'provider'|'model'>[];roles:(Pick<Role,'id'|'enabled'|'queue'|'resultQueue'|'resultSource'|'preset'>&RoleStatus)[];events:EventRecord[]}
 export interface ModelCatalog{groups:{id:string;name?:string;models:{id:string;name:string;reasoning?:{efforts?:{id:string;name?:string}[]}}[]}[]}
 export interface ToolGroup{id:string;name:string;tools:{name:string;description:string}[]}
+
+export interface Run{id:string;role:string;preset:string;queue:string;taskId:string|null;subTaskId:string|null;stepId:string|null;attempt:number|null;messageId:string|null;deliveryMessageId:string|null;correlationId:string|null;idempotencyKey:string;sessionId:string|null;startedAt:string;finishedAt:string|null;status:string;error:string|null}
