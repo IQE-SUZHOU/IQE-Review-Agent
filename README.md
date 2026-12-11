@@ -1,5 +1,7 @@
 # LAI Gateway
 
+English | [Simplified Chinese](README.zh-CN.md)
+
 LAI Gateway is an extensible component for MQ-driven multi-agent systems in the LAI project. Add Agent roles, configure their presets and tool permissions, integrate plugin capabilities through DeepSeek Harness (DSH), and return business results constrained by each preset's JSON Schema.
 
 This repository includes **IQE Reviewer 6a**, an independent fix-validation Agent, as a ready-to-configure system preset. Gateway supplies the execution and delivery infrastructure; the preset defines the review responsibilities and report contract.

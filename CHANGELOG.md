@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a Simplified Chinese README with localized diagrams and links between both language versions.
+
 - Present task and result exchange as a participant sequence diagram in the README and architecture guide.
 
 - Reorganize the README around LAI Gateway and the built-in IQE Reviewer 6a, add capability and task-flow diagrams, and consolidate configuration, Reviewer design, and plugin installation guides.
