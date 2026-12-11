@@ -17,7 +17,7 @@ The packaged [`project-presets/`](project-presets/README.md) folder supplies IQE
 
 MQ workers submit their final business object through `report_result`. Its parameters describe the preset's Output schema. Invalid submissions return validation errors for correction. Only accepted reports are returned to the processor; plain assistant text is never parsed as a successful result. Accepted reports are immutable.
 
-Use **Agent Presets -> Define output schema** to edit JSON Schema. **Load Review example** provides verdict, reason code, requested information, and checks with conditional rules. Other presets can define different business fields. The mandatory report tool is automatically available even when no optional task tools are selected.
+Use **Agents -> Agent Presets -> Edit -> Output** to edit JSON Schema. **Load Review example** provides verdict, reason code, requested information, and checks with conditional rules. Other presets can define different business fields. The mandatory report tool is automatically available even when no optional task tools are selected.
 
 The tool is installed for MQ worker execution. Selecting the same preset in an ordinary chat does not itself create a report collector or publish a message.
 
@@ -62,3 +62,10 @@ The Arco **Connections -> Model Providers** page uses `src/shared/model-provider
 The Arco Dashboard polls the authenticated dashboard API every four seconds and shows the persisted running-task count plus up to five active executions. Completed, failed and interrupted records remain in Runs history. Selecting an active task opens its existing read-only session history without resuming the Agent.
 
 Pages update automatically: runtime views poll every two to four seconds, and configuration lists and catalogs every five seconds. Role and preset configuration polling pauses during editing; unsaved MQ settings retain their original revision for stale-write protection.
+
+## Install in an existing DSH profile
+
+
+Build from the repository root, then run `npm pack` in `plugins/orchestrator-interpreter`. Add `@lai/orchestrator-interpreter` to the target profile's dependencies and `dsh.profile.bundles`, after the official base and Web bundles. The package provides backend services, authenticated APIs, and the native DSH configuration page. The project launcher additionally supplies the separate Arco Dashboard and `/dsh/` proxy.
+
+Delivery is at least once. Consumers must deduplicate result message IDs. Use one process per state directory; distributed locking is not implemented.

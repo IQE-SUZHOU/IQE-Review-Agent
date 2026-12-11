@@ -4,12 +4,12 @@ Each Agent Preset defines the business object its MQ worker must submit. A promp
 
 ## Configure a preset
 
-1. Open **LAI Gateway -> Agent Presets**.
-2. Select **Define output schema** on the preset.
+1. Open **Agents -> Agent Presets** in LAI Gateway.
+2. Select **Edit** on a preset and open its **Output** tab.
 3. Enter a JSON Schema, or choose **Load Review example**.
-4. Select **Use schema** to update the draft, then **Save and apply** to validate and persist it.
+4. Select **Save and apply** to validate and persist the preset.
 
-Malformed JSON is rejected in the dialog. Schema compilation happens before saving settings; an invalid schema leaves the saved configuration unchanged. New presets default to an unconstrained object schema, so define stricter rules when fixed fields are required.
+Malformed JSON blocks saving the preset. Schema compilation happens before saving settings; an invalid schema leaves the saved configuration unchanged. New presets default to an unconstrained object schema, so define stricter rules when fixed fields are required.
 
 ## Field rules
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reorganize the README around LAI Gateway and the built-in IQE Reviewer 6a, add capability and task-flow diagrams, and consolidate configuration, Reviewer design, and plugin installation guides.
+
 - Use rounded pill tabs for Summary, Turns, and Response inside Runs details.
 
 - Split Runs details into Summary, Turns, and Response tabs. Render one final task Markdown document separately from tool activity and expose the exact persisted orchestrator JSON and MQ metadata for each execution.

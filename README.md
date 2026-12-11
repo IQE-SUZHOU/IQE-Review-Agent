@@ -1,161 +1,152 @@
-# IQE Review Agent
+# LAI Gateway
 
-A standalone DeepSeek Harness application with one LAI Gateway plugin. Each MQ subscription binds to one fixed Agent Preset. The preset submits its business result through a schema-validated tool, and the plugin constructs and publishes the result message.
+LAI Gateway is an extensible component for MQ-driven multi-agent systems in the LAI project. Add Agent roles, configure their presets and tool permissions, integrate plugin capabilities through DeepSeek Harness (DSH), and return business results constrained by each preset's JSON Schema.
 
-Requires Node.js >=24.9, the pinned DSH `0.2.2-rc.1`, RabbitMQ, and a tool-capable model.
+This repository includes **IQE Reviewer 6a**, an independent fix-validation Agent, as a ready-to-configure system preset. Gateway supplies the execution and delivery infrastructure; the preset defines the review responsibilities and report contract.
+
+## What you can configure
+
+| Capability | Configuration |
+| --- | --- |
+| Agent roles | Bind each receive subscription to one fixed preset and reply destination. |
+| Agent Presets | Set system instructions, model, reasoning effort, optional tools, and Output schema. |
+| Tool access and skills | Choose available tools and reusable instructions for each Agent. |
+| Model providers | Connect model APIs and make their catalogs available to presets. |
+| Plugin extensions | Integrate additional tools and services through the DSH extension framework. |
+| Message contracts | Use protocol adapters for envelopes and per-preset schemas for business response fields. |
+
+```mermaid
+flowchart LR
+    MQ["MQ task subscriptions"] --> Roles["Agent roles"]
+    Roles --> Presets["Agent Presets"]
+    Presets --> Agent["DSH Agent execution"]
+    Prompt["System instructions and model"] --> Presets
+    Tools["Allowed tools and skills"] --> Presets
+    Plugins["DSH plugin capabilities"] --> Tools
+    Agent --> Report["report_result"]
+    Schema["Preset Output Schema"] --> Report
+    Report --> Reply["Protocol-specific MQ reply"]
+```
+
+Different roles can use different business response fields. The current adapters are `orchestrator_v4`, `orchestrator_v1`, and `raw_json`; supporting another protocol requires an adapter implementation. See the [protocol contract](docs/protocol.md) and [plugin documentation](plugins/orchestrator-interpreter/README.md).
+
+## Built-in IQE Reviewer 6a
+
+Gate 6a reviews remediation from Agent 4a and verification from Agent 5a. It reviews the fix, test results, and evidence; independently assesses regression risk; and approves the fix, requests specific information, or explains the rework needed.
+
+| Decision | Meaning |
+| --- | --- |
+| `approve` | Evidence supports resolution of the original failure and adequate treatment of regression risk. |
+| `needs_info` | Specific evidence or verification is needed for a supported decision. |
+| `reject` | Evidence demonstrates an unresolved failure or unacceptable regression. |
+
+Its report requires `verdict`, `reason_code`, `requested_info`, and four checks: `patch_traceability`, `original_failure_resolution`, `regression_coverage`, and `evidence_consistency`. Evidence references are optional. The Reviewer owns review judgment; implementation, verification execution, and workflow routing remain with their respective owners.
+
+The preset is packaged as a [project definition](plugins/orchestrator-interpreter/project-presets/iqe-reviewer-6a.json), including its prompt, 33 optional tools, and dedicated Output schema. Fresh installations load it automatically and inherit the DSH default model. System presets are editable, protected from deletion, and preserve saved user edits across restarts and pulls. Role configuration can reference `project:iqe-reviewer-6a` without hardcoding an instance-local preset ID.
+
+Read the [Reviewer 6a design and report contract](docs/reviewer-6a.md) or explore the [eight Agent evaluation cases](examples/agent-test-cases/README.md).
+
+## Task and result data flow
+
+```mermaid
+flowchart TD
+    Input["MQ receive queue"] --> Validate["Validate protocol, identity, idempotency and TTL"]
+    Validate --> Cached{"Saved result exists?"}
+    Cached -->|Yes: reuse response| Publish["Publish to configured reply destination"]
+    Cached -->|No| Execute["Run fixed preset with complete JSON input"]
+    Execute --> Submit["Agent calls report_result with business JSON"]
+    Submit --> Check{"Output Schema valid?"}
+    Check -->|No: return validation errors| Execute
+    Check -->|Yes: accept immutable report| Build["Code builds response envelope and metadata"]
+    Build --> Save["Persist result and audit"]
+    Save --> Publish
+    Publish --> Confirm{"Broker confirms without a return?"}
+    Confirm -->|Yes| Ack["ACK input delivery"]
+    Confirm -->|No| Retry["Keep input unacknowledged for redelivery"]
+```
+
+`report_result` is always available to MQ workers, independently of optional task tools. Invalid submissions remain unaccepted; accepted reports cannot be replaced. Final model text is displayed as a Markdown Summary and does not substitute for the structured business report.
+
+Business decisions and delivery status are separate: `reject` and `needs_info` can be successfully executed reports. Gateway persists responses before publishing and acknowledges input after publisher confirmation. Delivery is **at least once**; downstream consumers must deduplicate result message IDs. See [architecture and delivery guarantees](docs/architecture.md).
 
 ## Quick start
+
+Requires Node.js >=24.9, the pinned DSH `0.2.2-rc.1`, RabbitMQ for MQ tasks, and a tool-capable model for Agent execution.
 
 ```sh
 npm install
 npm start -- --no-open
 ```
 
-Open the **LAI Gateway** authenticated launch URL printed by the launcher. The default address is `http://127.0.0.1:3080/`.
+Open the authenticated **LAI Gateway** launch URL printed by the launcher. The default address is `http://127.0.0.1:3080/`. The first authenticated Dashboard visit opens guided setup; reopen it later from **About -> Open configuration wizard**.
 
-- **Dashboard** (`/`): live connection status, active execution count, up to five running tasks with elapsed time and links to Runs, and recent events.
-- **Runs** (`/runs`): search task, subtask, message, correlation, session, or idempotency IDs and inspect Summary, Turns, and Response tabs. Summary renders the final task document as Markdown; Turns shows chronological input, assistant replies, and tool activity; Response shows the exact persisted orchestrator JSON and MQ metadata.
-- **Configuration wizard** (`/setup`, opened from About): connect a broker, select or create a preset, configure queues, and review before applying.
-- **Agents → Agent roles / Agent Presets / Skills** and **Connections -> MQ Connection**: manage existing configuration through shared Arco Design forms and dialogs.
-- **Connections -> Model Providers** (`/models`): configure provider endpoints, protocols, write-only API keys, and model catalogs.
-- **Debug**: enable **Debug menu** in About to show its navigation entry, then inspect raw messages, errors, results, and acknowledgement events inline.
-- **About**: actual package and runtime versions in a left-label/right-value list, plus a browser-local Debug menu switch; last in navigation.
-- **DSH** (`/dsh/`): native conversations, workspaces, and sessions.
+1. Configure a model under **Connections -> Model Providers**, or use the DSH default.
+2. Configure an existing broker under **Connections -> MQ Connection**.
+3. Review **IQE Reviewer 6a** under **Agents -> Agent Presets**, or create another preset.
+4. Add a role with its existing receive queue, fixed preset, reply destination, and reply adapter.
+5. Enable MQ subscriptions, processing, and the role when configuration is ready.
 
-Use the header appearance button to switch light/dark mode and the button beside About to collapse the desktop sidebar. Both choices persist locally. Dark mode uses the default Arco Design palette. The application reuses the LAI Superagent logo.
-
-The first authenticated Dashboard visit in a browser opens the wizard automatically. Later visits open Dashboard; use About to reopen setup. The wizard is hidden from the navigation menu.
-
-New deployments start with MQ processing disabled. Queue topology and broker permissions must be provisioned by the orchestrator or broker administrator.
-
-See [the examples index](examples/README.md) for deployment overlays, protocol messages, business reports, and remote Agent accuracy evaluation cases.
+New deployments start with MQ processing disabled. The orchestrator or broker administrator provisions queues, bindings, and permissions. See the [configuration guide](docs/guide.md).
 
 ## Configure from the command line
 
-Use [`examples/deployment/deployment.yml`](examples/deployment/deployment.yml) to configure the MQ broker and role-to-queue bindings at startup. The role uses the system-provided IQE Reviewer 6a preset; the deployment file does not redefine its prompt, tools, model, schema or ID. Copy it to an ignored location before adding credentials or editing deployment-specific values:
+The [deployment example](examples/deployment/deployment.yml) references the built-in Reviewer 6a preset. Copy it to an ignored private file and edit your broker, queue, and activation settings:
 
 ```sh
 mkdir -p .runtime
 cp examples/deployment/deployment.yml .runtime/deployment.yml
-# Edit .runtime/deployment.yml for your broker and queues.
 REVIEWER_DSH_HOME=.runtime/deployment/dsh npm start -- --patch .runtime/deployment.yml --no-open
 ```
 
-`REVIEWER_DSH_HOME` selects a separate profile, credentials, and session directory. Use a different workspace/state directory in the YAML for each concurrent deployment. The example starts with MQ, processing, and the role disabled. Configure an existing broker account and command/reply queues plus a tool-capable DSH default model (or a preset provider/model), then set those three `enabled` values to `true` to consume tasks. Configure the system preset's model and Output schema through Agent Presets when needed; the deployment file keeps those settings in the system preset. No queues or bindings are created by LAI Gateway.
-
-To choose the file through a shell environment variable:
+You can pass the path through a shell variable:
 
 ```sh
 export LAI_CONFIG_FILE="$PWD/.runtime/deployment.yml"
 REVIEWER_DSH_HOME=.runtime/deployment/dsh npm start -- --patch "$LAI_CONFIG_FILE" --no-open
 ```
 
-`LAI_CONFIG_FILE` is a shell variable forwarded to `--patch`, not an automatically read application setting. Supply `--patch` before application arguments such as `--no-open`. Multiple `--patch` files are supported in order; later overlays take precedence over earlier overlays and saved profile settings. The `routes` array replaces the lower-layer role array, so include every role the deployment needs. `preset: project:iqe-reviewer-6a` resolves the system project to its instance-local, randomly generated preset ID at runtime. No `agent-presets` override or project-to-ID binding is needed in the deployment file. The system preset remains editable through Agent Presets. Sections overridden by `--patch` cannot be saved from Web settings while the override is active: edit the private YAML and restart, or remove that override to manage the section through Web settings. Never commit its credentials.
+`LAI_CONFIG_FILE` is forwarded explicitly to `--patch`. The sample keeps MQ, processing, and the role disabled. `REVIEWER_DSH_HOME` selects an isolated DSH profile; credentials and runtime data stay under ignored `.runtime/`. Sections overridden by `--patch` are managed through the overlay file while it is active.
 
-Check the composed configuration without starting the Web server or MQ consumers:
+See [startup overlays, precedence, activation, and configuration inspection](docs/guide.md#configure-from-the-command-line) for the complete procedure.
 
-```sh
-REVIEWER_DSH_HOME=.runtime/deployment/dsh node scripts/start.mjs --patch .runtime/deployment.yml --dump-config
-```
+## Web workspace
 
-The dump can contain credentials from your private file; keep it local.
+| Page | Purpose |
+| --- | --- |
+| **Dashboard** (`/`) | Connection readiness, active execution count, running tasks, and recent events. |
+| **Runs** (`/runs`) | Search executions; inspect the final Markdown **Summary**, chronological **Turns**, and persisted JSON **Response**. |
+| **Agents -> Agent roles** | Fixed queue-to-preset bindings and live MQ subscription status. |
+| **Agents -> Agent Presets** | Cards and an editor with **General**, **System prompt**, **Output**, and **Optional tools** tabs. |
+| **Agents -> Skills** | Manage reusable instructions and browse the DSH skill catalog. |
+| **Connections** | Configure **MQ Connection** and **Model Providers**. |
+| **Debug** | Raw messages, execution errors, publisher confirmations, and input acknowledgements. Enable its menu in About. |
+| **About** | Actual package/runtime versions and a manual guided-setup entry. |
+| **DSH** (`/dsh/`) | Native conversations, sessions, workspaces, and plugin configuration. |
 
-## Project presets
+Pages update automatically, with paused configuration polling while editing roles and presets. Runs history is read passively without resuming Agents. The native DSH LAI Gateway configuration page and the Arco workspace share authenticated, revision-protected settings APIs. See [UI configuration and runtime behavior](docs/guide.md).
 
-Fresh clones and plugin installations include **IQE Reviewer 6a** automatically. Its initial name, instructions, 33 optional tools and Gate 6a-specific Output schema live in [`plugins/orchestrator-interpreter/project-presets/`](plugins/orchestrator-interpreter/project-presets/README.md), not application code. It inherits the DSH default model and contains no credentials or active MQ connection.
+## Documentation and examples
 
-Agent Presets displays responsive cards with model, required report field and optional tool counts. Its editor uses General, System prompt, Output and Optional tools tabs; schema and tool editing stay inside the same dialog, and Save and apply commits the draft together. System projects have a badge and protected removal. Project presets remain editable but cannot be deleted. First startup generates a random ID or adopts an existing same-name preset; subsequent starts and pulls preserve user edits. See the folder README for adding project definitions.
+| Topic | Reference |
+| --- | --- |
+| Reviewer scope, checks, and decisions | [IQE Reviewer 6a](docs/reviewer-6a.md) |
+| Web configuration and startup overlays | [Configuration guide](docs/guide.md) |
+| Required fields and report acceptance | [Output schemas](docs/output-schema.md) |
+| MQ headers, envelopes, and reply destinations | [Protocol](docs/protocol.md) |
+| Persistence, redelivery, and repository layout | [Architecture](docs/architecture.md) |
+| Install the plugin in another DSH profile | [Plugin installation](plugins/orchestrator-interpreter/README.md#install-in-an-existing-dsh-profile) |
+| Add packaged project presets | [Project preset definitions](plugins/orchestrator-interpreter/project-presets/README.md) |
+| Deployment, protocol, report, and evaluation fixtures | [Examples index](examples/README.md) |
+| Automated and broker-backed checks | [Testing](docs/testing.md) |
 
-## Message flow
+## Development
 
-```text
-Configured receive queue
-  -> envelope validation, idempotency and TTL checks
-  -> independent DSH worker with the complete JSON input
-  -> report_result tool validates the preset's Output schema
-  -> plugin constructs result metadata
-  -> durable SQLite result and audit
-  -> configured reply destination with publisher confirmation
-  -> input ACK
-```
-
-Model chat text is not a submitted result. A missing or invalid report cannot become a successful business result. Duplicate messages reuse the saved result without another model execution.
-
-## Define the result fields
-
-Open **Agent Presets -> Define output schema**. Define a JSON Schema for the business object, or select **Load Review example**, then **Use schema** and **Save and apply**.
-
-The schema controls required fields, types, enums, additional properties, and conditional rules. Each preset can define different fields. The mandatory `report_result` tool is automatically available to MQ workers, independently of optional allowed tools. Validation errors are returned to the model for correction; an accepted report cannot be replaced.
-
-See [Output schemas and report submission](docs/output-schema.md) for a complete example.
-
-## Envelope and reply destination
-
-Use `orchestrator_v4` for the current orchestrator develop contract. Required task, TTL and execution metadata travel in AMQP headers (`x-ci-schema: v4`); the complete body reaches the preset unchanged. Replies use `x-ci-status` and code-generated identity echoes. Select this Reply format explicitly for existing roles; new roles default to v4. See [the v4 protocol](docs/protocol.md#orchestrator-v4-develop) for required headers and error handling.
-
-The existing `orchestrator_v1` adapter accepts and returns two sections:
-
-```json
-{
-  "orchestrator": {},
-  "agent": {}
-}
-```
-
-These empty objects illustrate the structure only; real metadata is required. The model submits only the business object for `agent`. Code generates the result message ID, timestamp, result type, and configured Result data source; task/subtask/step/attempt/idempotency fields are preserved and command TTL is omitted. The `raw_json` adapter publishes the validated business report without the envelope.
-
-Set **Reply queue** per role to publish directly through the default exchange (`""`), with the queue name as routing key. If blank, the exchange and routing key under Advanced are used exactly as configured. The account must have permission for the selected destination. For direct queue delivery, execution status is carried in AMQP `headers["x-ci-status"]` for v4 or `headers.status` for v1, not in the business JSON.
-
-The reviewed interface document specifies status-bearing exchange routing instead; the direct-queue integration deliberately differs at the transport layer. See [the protocol](docs/protocol.md) before connecting a consumer.
-
-## Project structure
-
-```text
-app/gateway-web/                      Arco Design dashboard and guided setup
-plugins/orchestrator-interpreter/     Single installable plugin
-  src/transport/                     AMQP connections and reliable delivery
-  src/presets/                       Model, prompt, tools and Output schema
-  src/shared/                        Authentication, settings and diagnostics
-  src/report.ts                      Report validation and accepted-result state
-config/                              Pinned DSH baseline
-scripts/                             Isolated profile launcher and migration
-tests/integration/                   Migration and real MQ/DSH fixtures
-examples/                            Command and result JSON examples
-docs/                                Setup, schemas, protocol and testing
-.runtime/                            Ignored local profiles and runtime artifacts
-```
-
-Internal modules are not separately installed plugins. The launcher backs up and migrates legacy profile configuration. Preset IDs are generated and immutable in the editor; display names remain editable. Credentials and runtime files are excluded from Git.
-
-## Install as a plugin
-
-Build from the repository root, then run `npm pack` in `plugins/orchestrator-interpreter`. Add `@lai/orchestrator-interpreter` to the target profile's dependencies and `dsh.profile.bundles`, after the official base and Web bundles. The package provides backend services, authenticated APIs, and the native DSH configuration page. The project launcher additionally supplies the separate Arco Dashboard and `/dsh/` proxy.
-
-Delivery is at least once. Consumers must deduplicate result message IDs. Use one process per state directory; distributed locking is not implemented.
-
-## Validation and documentation
+The repository ships one plugin, `@lai/orchestrator-interpreter`, and the Arco Web application. MQ transport, presets, and shared settings are internal plugin modules. The application, plugin, and Web workspace versions stay synchronized.
 
 ```sh
-npm run check
+npm run typecheck
+npm test
 npm run test:integration
 ```
 
-Real MQ tests are opt-in and use isolated test queues and a local deterministic model, without consuming production model quota. See [testing](docs/testing.md) for the environment variables and setup.
-
-- [Configuration guide](docs/guide.md)
-- [Output schemas and report submission](docs/output-schema.md)
-- [Orchestrator v1 protocol](docs/protocol.md)
-- [Architecture and delivery guarantees](docs/architecture.md)
-- [Development and Git rules](AGENTS.md)
-- [Changelog](CHANGELOG.md)
-- [Reviewed interface contract](https://tcn281zp606c.feishu.cn/wiki/Saw6wTiDdijWBvkmupkcN2T8nMh)
-
-The DSH sidebar includes the original native **LAI Gateway** configuration page. It is separate from the Arco Dashboard and configuration wizard, and both interfaces share authenticated settings APIs. The native client is shipped in the plugin; `app/reviewer-web` remains removed.
-
-## Skills
-
-Open **Agents -> Skills** to create, edit, enable, or remove managed Markdown skills and browse the live DSH catalog. Managed definitions persist with the authenticated, revisioned Agent Preset settings. Built-in and filesystem definitions are read-only in this page; their source files are preserved.
-
-Enable the `skill` tool in an Agent Preset's allowed tools so its MQ workers can discover and load model-invocable skills. Creating a skill does not grant tools automatically. See [the configuration guide](docs/guide.md#skills).
-
-Pages update automatically: runtime views poll every two to four seconds, and configuration lists and catalogs every five seconds. Role and preset configuration polling pauses during editing; unsaved MQ settings retain their original revision for stale-write protection.
+Real MQ tests are opt-in and use isolated queues. Follow [testing instructions](docs/testing.md), [project rules](AGENTS.md), and the [changelog](CHANGELOG.md). Keep credentials, launch tokens, databases, and generated output out of Git.
