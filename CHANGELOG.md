@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Remove horizontal scrollbars from the sidebar navigation and footer menu, including the collapsed icon rail.
+
 - Use rounded pill tabs for Summary, Turns, and Response inside Runs details.
 
 - Split Runs details into Summary, Turns, and Response tabs. Render one final task Markdown document separately from tool activity and expose the exact persisted orchestrator JSON and MQ metadata for each execution.
