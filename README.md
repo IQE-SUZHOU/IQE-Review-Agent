@@ -49,20 +49,41 @@ Read the [Reviewer 6a design and report contract](docs/reviewer-6a.md) or explor
 ## Task and result data flow
 
 ```mermaid
-flowchart TD
-    Input["MQ receive queue"] --> Validate["Validate protocol, identity, idempotency and TTL"]
-    Validate --> Cached{"Saved result exists?"}
-    Cached -->|Yes: reuse response| Publish["Publish to configured reply destination"]
-    Cached -->|No| Execute["Run fixed preset with complete JSON input"]
-    Execute --> Submit["Agent calls report_result with business JSON"]
-    Submit --> Check{"Output Schema valid?"}
-    Check -->|No: return validation errors| Execute
-    Check -->|Yes: accept immutable report| Build["Code builds response envelope and metadata"]
-    Build --> Save["Persist result and audit"]
-    Save --> Publish
-    Publish --> Confirm{"Broker confirms without a return?"}
-    Confirm -->|Yes| Ack["ACK input delivery"]
-    Confirm -->|No| Retry["Keep input unacknowledged for redelivery"]
+sequenceDiagram
+    participant O as Orchestrator
+    participant Q as MQ
+    participant G as LAI Gateway
+    participant A as Agent
+    participant R as report_result
+    O->>Q: Publish task
+    Q->>G: Deliver task
+    G->>G: Validate protocol, identity and TTL
+    alt Saved response exists
+        Note over G: Reuse persisted response
+    else New execution
+        Note over G,A: Role, preset, tools and plugins
+        G->>A: Execute with complete task JSON
+        loop Until accepted or execution ends
+            A->>R: Submit business JSON
+            R->>R: Validate Output Schema
+            alt Invalid report
+                R-->>A: accepted:false and errors
+            else Valid report
+                R-->>A: accepted:true
+            end
+        end
+        Note over A: Final Markdown Summary
+        A-->>G: Accepted business report
+        G->>G: Build and persist protocol response
+    end
+    G->>Q: Publish JSON reply
+    alt Confirmed without a mandatory return
+        Q-->>G: Publisher confirmation
+        G->>Q: ACK input
+        Q-->>O: Deliver reply
+    else Publication fails or is returned
+        Note over Q,G: Input remains unacknowledged for redelivery
+    end
 ```
 
 `report_result` is always available to MQ workers, independently of optional task tools. Invalid submissions remain unaccepted; accepted reports cannot be replaced. Final model text is displayed as a Markdown Summary and does not substitute for the structured business report.

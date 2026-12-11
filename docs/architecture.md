@@ -4,20 +4,41 @@ For `orchestrator_v4`, the processor validates AMQP header identity and TTL sepa
 
 
 ```mermaid
-flowchart TD
-    Receive["Receive task from existing MQ queue"] --> Validate["Validate protocol, identity, idempotency and TTL"]
-    Validate --> Cached{"Saved result exists?"}
-    Cached -->|Yes| Publish["Persistent, mandatory reply publication"]
-    Cached -->|No| Worker["Independent DSH session and workspace"]
-    Worker --> Report["report_result business object"]
-    Report --> Schema{"Preset Output Schema valid?"}
-    Schema -->|No: validation errors| Worker
-    Schema -->|Yes: immutable accepted report| Envelope["Build protocol envelope and metadata"]
-    Envelope --> Store["Commit result, run status and audit to SQLite"]
-    Store --> Publish
-    Publish --> Confirm{"Confirmed without mandatory return?"}
-    Confirm -->|Yes| Ack["ACK input"]
-    Confirm -->|No| Retry["Leave input unacknowledged; reconnect for redelivery"]
+sequenceDiagram
+    participant O as Orchestrator
+    participant Q as MQ
+    participant G as LAI Gateway
+    participant A as Agent
+    participant R as report_result
+    O->>Q: Publish task
+    Q->>G: Deliver task
+    G->>G: Validate protocol, identity and TTL
+    alt Saved response exists
+        Note over G: Reuse persisted response
+    else New execution
+        Note over G,A: Role, preset, tools and plugins
+        G->>A: Execute with complete task JSON
+        loop Until accepted or execution ends
+            A->>R: Submit business JSON
+            R->>R: Validate Output Schema
+            alt Invalid report
+                R-->>A: accepted:false and errors
+            else Valid report
+                R-->>A: accepted:true
+            end
+        end
+        Note over A: Final Markdown Summary
+        A-->>G: Accepted business report
+        G->>G: Build and persist protocol response
+    end
+    G->>Q: Publish JSON reply
+    alt Confirmed without a mandatory return
+        Q-->>G: Publisher confirmation
+        G->>Q: ACK input
+        Q-->>O: Deliver reply
+    else Publication fails or is returned
+        Note over Q,G: Input remains unacknowledged for redelivery
+    end
 ```
 
 ## DSH integration

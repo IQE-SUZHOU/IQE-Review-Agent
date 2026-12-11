@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Present task and result exchange as a participant sequence diagram in the README and architecture guide.
+
 - Reorganize the README around LAI Gateway and the built-in IQE Reviewer 6a, add capability and task-flow diagrams, and consolidate configuration, Reviewer design, and plugin installation guides.
 - Remove horizontal scrollbars from the sidebar navigation and footer menu, including the collapsed icon rail.
 
